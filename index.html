@@ -391,7 +391,7 @@
             aria-label="文字起こし・翻訳モード選択"
             class="w-full appearance-none bg-blue-50/90 border border-blue-200 text-blue-950 font-bold text-xs sm:text-sm rounded-xl px-3 py-2 pr-8 focus:outline-none focus:ring-2 focus:ring-blue-500 transition cursor-pointer"
           >
-            <option value="tw-practice">🇹🇼 台湾華語：発音練習（ピンイン付）</option>
+            <option value="tw-practice">🇹🇼 台湾華語（音声・文字）：発音練習（ピンイン付）</option>
             <option value="tw-translate">🇹🇼 台湾華語を聞く → 日本語訳（字幕・高密度）</option>
             <option value="jp-to-tw">🇯🇵 日本語（音声・文字） → 台湾華語訳＋ピンイン</option>
             <option value="en-translate">🇺🇸 英語を聞く → 日本語訳</option>
@@ -458,10 +458,10 @@
           >
             <div id="empty-state-icon" class="text-3xl mb-2" aria-hidden="true">🗣️</div>
             <p id="empty-state-title" class="text-sm font-bold text-slate-800 mb-1.5">
-              台湾華語：発音練習（ピンイン付）
+              台湾華語（音声・文字）：発音練習（ピンイン付）
             </p>
             <p id="empty-state-desc" class="text-xs leading-relaxed text-slate-500">
-              下の『🎤 録音開始』を押して台湾華語を話すと、繁体字と声調記号付きピンインが表示されます。発音ボタンで音声も確認できます（APIキー不要）。
+              下の『🎤 録音開始』で台湾華語を話すか、入力欄に台湾華語（漢字）を入力して『表示』を押すと、声調記号付きピンインと台湾華語の発音再生ボタンが表示されます（APIキー不要）。
             </p>
           </div>
 
@@ -493,7 +493,7 @@
     <footer class="bg-white border-t border-slate-200/90 px-3 pt-2 safe-bottom shrink-0 z-20 shadow-[0_-3px_10px_rgba(15,23,42,0.05)]">
       <div class="max-w-2xl mx-auto space-y-2">
 
-        <!-- 日本語モード専用 テキスト入力バー (jp-to-tw 選択時のみ表示) -->
+        <!-- 発音練習・日本語モード専用 テキスト入力バー (tw-practice / jp-to-tw 選択時のみ表示) -->
         <div
           id="jp-text-input-bar"
           class="hidden flex items-center gap-2 pb-1.5 border-b border-slate-100"
@@ -501,16 +501,16 @@
           <input
             type="text"
             id="jp-text-input"
-            placeholder="翻訳したい日本語を入力..."
+            placeholder="台湾華語（漢字）を入力してピンイン・発音確認..."
             autocomplete="off"
             class="flex-1 min-w-0 px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white select-text"
           >
           <button
             type="button"
             id="jp-text-submit-btn"
-            class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-bold text-xs sm:text-sm shadow-sm shrink-0 transition cursor-pointer"
+            class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-xs sm:text-sm shadow-sm shrink-0 transition cursor-pointer"
           >
-            翻訳
+            表示
           </button>
         </div>
 
@@ -669,8 +669,8 @@
           icon: '🗣️',
           pill: '台湾華語 発音',
           pillClass: 'bg-emerald-100 text-emerald-800',
-          title: '台湾華語：発音練習（ピンイン付）',
-          desc: '下の『🎤 録音開始』を押して台湾華語を話すと、繁体字と声調記号付きピンインが表示されます。発音ボタンで音声も確認できます（APIキー不要）。'
+          title: '台湾華語（音声・文字）：発音練習（ピンイン付）',
+          desc: '下の『🎤 録音開始』で台湾華語を話すか、入力欄に台湾華語（漢字）を入力して『表示』を押すと、声調記号付きピンインと台湾華語の発音再生ボタンが表示されます（APIキー不要）。'
         },
         'tw-translate': {
           lang: 'zh-TW',
@@ -710,6 +710,9 @@
 
       // PWA インストールプロンプト保持
       let deferredInstallPrompt = null;
+
+      // IME変換状態（Enter誤送信防止用）
+      let isComposingInput = false;
 
       // 音声認識の内部状態
       let recognition = null;
@@ -1627,7 +1630,9 @@
       function applyModeLayout() {
         const modeKey = dom.modeSelect ? dom.modeSelect.value : 'tw-practice';
         const isCompact = modeKey === 'tw-translate';
+        const isPractice = modeKey === 'tw-practice';
         const isJpToTw = modeKey === 'jp-to-tw';
+        const showTextInput = isPractice || isJpToTw;
 
         if (dom.transcriptScroll) {
           dom.transcriptScroll.classList.toggle('compact-mode', isCompact);
@@ -1636,7 +1641,18 @@
           dom.compactOptionsBar.classList.toggle('hidden', !isCompact);
         }
         if (dom.jpTextInputBar) {
-          dom.jpTextInputBar.classList.toggle('hidden', !isJpToTw);
+          dom.jpTextInputBar.classList.toggle('hidden', !showTextInput);
+        }
+        if (showTextInput && dom.jpTextInput && dom.jpTextSubmitBtn) {
+          if (isPractice) {
+            dom.jpTextInput.placeholder = '台湾華語（漢字）を入力してピンイン・発音確認...';
+            dom.jpTextSubmitBtn.textContent = '表示';
+            dom.jpTextSubmitBtn.className = 'px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-xs sm:text-sm shadow-sm shrink-0 transition cursor-pointer';
+          } else {
+            dom.jpTextInput.placeholder = '翻訳したい日本語を入力...';
+            dom.jpTextSubmitBtn.textContent = '翻訳';
+            dom.jpTextSubmitBtn.className = 'px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-bold text-xs sm:text-sm shadow-sm shrink-0 transition cursor-pointer';
+          }
         }
 
         updateEmptyStateContent();
@@ -1837,18 +1853,28 @@
       }
 
       /**
-       * 日本語モードのテキスト入力送信処理
+       * 発音練習・日本語モードのテキスト入力送信処理
        */
       function submitJpTextInput() {
         if (!dom.jpTextInput) return;
+        const modeKey = dom.modeSelect ? dom.modeSelect.value : 'tw-practice';
         const text = dom.jpTextInput.value.trim();
+
         if (!text) {
-          showToast('翻訳したい日本語を入力してください');
+          showToast(
+            modeKey === 'tw-practice'
+              ? '確認したい台湾華語（漢字）を入力してください'
+              : '翻訳したい日本語を入力してください'
+          );
           return;
         }
-        persistCurrentKeyFromInput();
+
+        if (modeKey === 'jp-to-tw') {
+          persistCurrentKeyFromInput();
+        }
+
         dom.jpTextInput.value = '';
-        commitUtterance(text, 'jp-to-tw', {
+        commitUtterance(text, modeKey === 'jp-to-tw' ? 'jp-to-tw' : 'tw-practice', {
           skipDedup: true,
           fromTextInput: true,
           forceScroll: true
@@ -2539,13 +2565,19 @@
           });
         }
 
-        // 日本語モード：テキスト入力送信（ボタン & Enterキー）
+        // 発音練習・日本語モード：テキスト入力送信（ボタン & IME安全なEnterキー）
         if (dom.jpTextSubmitBtn) {
           dom.jpTextSubmitBtn.addEventListener('click', submitJpTextInput);
         }
         if (dom.jpTextInput) {
+          dom.jpTextInput.addEventListener('compositionstart', () => {
+            isComposingInput = true;
+          });
+          dom.jpTextInput.addEventListener('compositionend', () => {
+            isComposingInput = false;
+          });
           dom.jpTextInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' && !e.isComposing) {
+            if (e.key === 'Enter' && !e.isComposing && !isComposingInput) {
               e.preventDefault();
               submitJpTextInput();
             }
