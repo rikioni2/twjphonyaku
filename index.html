@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="台湾華語練習">
   <title>台湾華語　練習アプリby川本</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -10,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <!-- pinyin-pro (非同期読込・安全ラッパー経由でのみ参照) -->
+  <!-- pinyin-pro (非同期読込・安全ラッパー getPinyin 経由でのみ参照) -->
   <script src="https://unpkg.com/pinyin-pro" async></script>
   <style>
     /* ベースレイアウト（モバイル 100dvh 対応） */
@@ -238,33 +242,47 @@
   <div class="app-shell flex flex-col w-full bg-[#f3f5f9]">
 
     <!-- ヘッダーバー・設定パネル・モード選択 -->
-    <header class="bg-white border-b border-slate-200/90 px-3 pt-2.5 pb-2 shadow-sm shrink-0 z-20">
+    <header class="bg-white border-b border-slate-200/90 px-2.5 sm:px-3 pt-2.5 pb-2 shadow-sm shrink-0 z-20">
       <div class="max-w-2xl mx-auto space-y-2">
 
-        <!-- タイトル & 設定ボタン行（スマホ幅でも1行に綺麗に収まる構成） -->
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5 min-w-0">
-            <span class="text-base sm:text-lg shrink-0" aria-hidden="true">🇹🇼</span>
-            <h1 class="text-[13px] sm:text-base font-bold text-slate-900 truncate leading-tight">
+        <!-- タイトル & ホーム追加・設定ボタン行 -->
+        <div class="flex items-center justify-between gap-1.5">
+          <div class="flex items-center gap-1 min-w-0">
+            <span class="text-base shrink-0" aria-hidden="true">🇹🇼</span>
+            <h1 class="text-[12.5px] sm:text-base font-bold text-slate-900 truncate leading-tight">
               台湾華語　練習アプリby川本
             </h1>
           </div>
 
-          <button
-            type="button"
-            id="settings-toggle-btn"
-            aria-expanded="false"
-            aria-controls="api-settings-drawer"
-            class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 active:bg-slate-200 text-xs font-semibold text-slate-700 transition shrink-0 cursor-pointer"
-          >
-            <span>⚙️ 設定</span>
-            <span
-              id="api-status-pill"
-              class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800"
+          <div class="flex items-center gap-1 shrink-0">
+            <!-- ホーム画面に追加ボタン -->
+            <button
+              type="button"
+              id="install-app-btn"
+              class="flex items-center gap-1 px-2 py-1.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 active:bg-blue-200 text-[11px] sm:text-xs font-bold text-blue-800 transition shrink-0 cursor-pointer"
+              title="スマホのホーム画面にアイコンを追加"
             >
-              未設定
-            </span>
-          </button>
+              <span>📲</span>
+              <span>ホーム追加</span>
+            </button>
+
+            <!-- 設定ボタン -->
+            <button
+              type="button"
+              id="settings-toggle-btn"
+              aria-expanded="false"
+              aria-controls="api-settings-drawer"
+              class="flex items-center gap-1 px-2 py-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 active:bg-slate-200 text-[11px] sm:text-xs font-semibold text-slate-700 transition shrink-0 cursor-pointer"
+            >
+              <span>⚙️ 設定</span>
+              <span
+                id="api-status-pill"
+                class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800"
+              >
+                未設定
+              </span>
+            </button>
+          </div>
         </div>
 
         <!-- 折りたたみ式 API設定パネル -->
@@ -366,17 +384,17 @@
           ></div>
         </section>
 
-        <!-- 4モード選択ドロップダウン -->
+        <!-- 4モード選択ドロップダウン（矢印の後ろに国旗を置かない分かりやすい表記） -->
         <div class="relative">
           <select
             id="mode-select"
             aria-label="文字起こし・翻訳モード選択"
             class="w-full appearance-none bg-blue-50/90 border border-blue-200 text-blue-950 font-bold text-xs sm:text-sm rounded-xl px-3 py-2 pr-8 focus:outline-none focus:ring-2 focus:ring-blue-500 transition cursor-pointer"
           >
-            <option value="tw-practice">🇹🇼 台湾華語（発音練習・ピンイン付）</option>
-            <option value="tw-translate">🇹🇼→🇯🇵 台湾華語（日本語へ翻訳・高密度）</option>
-            <option value="jp-to-tw">🇯🇵→🇹🇼 日本語（台湾華語へ翻訳＋ピンイン）</option>
-            <option value="en-translate">🇺🇸→🇯🇵 英語（日本語へ翻訳）</option>
+            <option value="tw-practice">🇹🇼 台湾華語：発音練習（ピンイン付）</option>
+            <option value="tw-translate">🇹🇼 台湾華語を聞く → 日本語訳（字幕・高密度）</option>
+            <option value="jp-to-tw">🇯🇵 日本語（音声・文字） → 台湾華語訳＋ピンイン</option>
+            <option value="en-translate">🇺🇸 英語を聞く → 日本語訳</option>
           </select>
           <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-blue-700 text-xs">
             ▼
@@ -440,7 +458,7 @@
           >
             <div id="empty-state-icon" class="text-3xl mb-2" aria-hidden="true">🗣️</div>
             <p id="empty-state-title" class="text-sm font-bold text-slate-800 mb-1.5">
-              台湾華語（発音練習・ピンイン付）モード
+              台湾華語：発音練習（ピンイン付）
             </p>
             <p id="empty-state-desc" class="text-xs leading-relaxed text-slate-500">
               下の『🎤 録音開始』を押して台湾華語を話すと、繁体字と声調記号付きピンインが表示されます。発音ボタンで音声も確認できます（APIキー不要）。
@@ -474,6 +492,28 @@
     <!-- 下部固定コントロールバー -->
     <footer class="bg-white border-t border-slate-200/90 px-3 pt-2 safe-bottom shrink-0 z-20 shadow-[0_-3px_10px_rgba(15,23,42,0.05)]">
       <div class="max-w-2xl mx-auto space-y-2">
+
+        <!-- 日本語モード専用 テキスト入力バー (jp-to-tw 選択時のみ表示) -->
+        <div
+          id="jp-text-input-bar"
+          class="hidden flex items-center gap-2 pb-1.5 border-b border-slate-100"
+        >
+          <input
+            type="text"
+            id="jp-text-input"
+            placeholder="翻訳したい日本語を入力..."
+            autocomplete="off"
+            class="flex-1 min-w-0 px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white select-text"
+          >
+          <button
+            type="button"
+            id="jp-text-submit-btn"
+            class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-bold text-xs sm:text-sm shadow-sm shrink-0 transition cursor-pointer"
+          >
+            翻訳
+          </button>
+        </div>
+
         <!-- ライブマイク稼働ステータス & 動作環境バッジ -->
         <div class="flex items-center justify-between gap-2 px-1 text-[11px] font-semibold">
           <div id="mic-live-status" class="flex items-center gap-1.5 text-slate-500 truncate">
@@ -522,6 +562,45 @@
 
   </div>
 
+  <!-- ホーム画面追加ガイド モーダル（alert / confirm 不使用） -->
+  <div
+    id="install-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="install-modal-title"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-[1px] p-4"
+  >
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4 border border-slate-200">
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-xl" aria-hidden="true">📲</span>
+          <h2 id="install-modal-title" class="text-base font-bold text-slate-900">
+            ホーム画面に追加する方法
+          </h2>
+        </div>
+        <button
+          type="button"
+          id="install-modal-close-x"
+          aria-label="閉じる"
+          class="w-7 h-7 rounded-lg text-slate-500 hover:bg-slate-100 flex items-center justify-center text-sm font-bold cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- 端末別ステップ案内（JSでiOS / Android向けに動的生成） -->
+      <div id="install-modal-body" class="text-xs sm:text-sm text-slate-700 space-y-2.5 leading-relaxed"></div>
+
+      <button
+        type="button"
+        id="install-modal-close-btn"
+        class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-sm font-bold shadow-sm transition cursor-pointer"
+      >
+        閉じる
+      </button>
+    </div>
+  </div>
+
   <!-- カスタムトースト通知（alert / confirm 不使用・pointer-events-none でタップ妨害なし） -->
   <div
     id="toast"
@@ -534,8 +613,8 @@
   <script>
     /**
      * 台湾華語　練習アプリby川本 - メインスクリプト
-     * 構文エラー・重複コードを一切排除し、すべての外部API・ストレージ・ライブラリ参照を
-     * 個別 try/catch で保護した Android Chrome / iPhone Safari 両対応の単一ファイル実装。
+     * すべてのUIイベント登録を DOMContentLoaded 内の先頭で行い、
+     * 外部ライブラリ・ストレージ・ブラウザAPI参照をすべて個別 try/catch で保護。
      */
     (function () {
       'use strict';
@@ -555,7 +634,7 @@
       })();
 
       const WINDOW_NAME_PREFIX = 'TW_TRANSCRIBER_PRO::';
-      const STORAGE_PREFIX = 'tw_transcriber_pro_v8_';
+      const STORAGE_PREFIX = 'tw_transcriber_pro_v9_';
       const KEY_API = STORAGE_PREFIX + 'api_key';
       const KEY_STICKY_MODEL = STORAGE_PREFIX + 'sticky_model';
       const KEY_MODEL_OVERRIDE = STORAGE_PREFIX + 'model_override';
@@ -590,7 +669,7 @@
           icon: '🗣️',
           pill: '台湾華語 発音',
           pillClass: 'bg-emerald-100 text-emerald-800',
-          title: '台湾華語（発音練習・ピンイン付）モード',
+          title: '台湾華語：発音練習（ピンイン付）',
           desc: '下の『🎤 録音開始』を押して台湾華語を話すと、繁体字と声調記号付きピンインが表示されます。発音ボタンで音声も確認できます（APIキー不要）。'
         },
         'tw-translate': {
@@ -598,7 +677,7 @@
           icon: '📺',
           pill: '台湾華語→日本語',
           pillClass: 'bg-blue-100 text-blue-800',
-          title: '台湾華語（日本語へ翻訳・高密度）モード',
+          title: '台湾華語を聞く → 日本語訳（字幕・高密度）',
           desc: '下の『🎤 録音開始』を押して台湾華語を聞き取ると、日本語訳を字幕のように高密度で一覧表示します。上のバーで原文ON/OFFや文字サイズ（小・中・大）を切り替えられます（要APIキー）。'
         },
         'jp-to-tw': {
@@ -606,15 +685,15 @@
           icon: '💬',
           pill: '日本語→台湾華語',
           pillClass: 'bg-indigo-100 text-indigo-800',
-          title: '日本語（台湾華語へ翻訳＋ピンイン）モード',
-          desc: '下の『🎤 録音開始』を押して日本語を話すと、自然な台湾華語（繁体字）と声調記号付きピンインに翻訳します。発音ボタンで相手に音声を聞かせることもできます（要APIキー）。'
+          title: '日本語（音声・文字） → 台湾華語訳＋ピンイン',
+          desc: '下の『🎤 録音開始』で日本語を話すか、入力欄から日本語を文字入力して『翻訳』を押すと、自然な台湾華語（繁体字）と声調記号付きピンインに翻訳します。発音ボタンで相手に音声を聞かせることもできます（要APIキー）。'
         },
         'en-translate': {
           lang: 'en-US',
           icon: '🌐',
           pill: '英語→日本語',
           pillClass: 'bg-violet-100 text-violet-800',
-          title: '英語（日本語へ翻訳）モード',
+          title: '英語を聞く → 日本語訳',
           desc: '下の『🎤 録音開始』を押して英語を聞き取ると、自然な日本語にリアルタイム翻訳して表示します（要APIキー）。'
         }
       };
@@ -628,6 +707,9 @@
       let discoveredModels = [];
       let showOriginal = true;
       let compactSize = 'md'; // 'sm' | 'md' | 'lg'
+
+      // PWA インストールプロンプト保持
+      let deferredInstallPrompt = null;
 
       // 音声認識の内部状態
       let recognition = null;
@@ -666,13 +748,13 @@
       const dom = {};
 
       // =========================================================
-      // 3. 安全ヘルパー関数
+      // 3. 安全ヘルパー関数 & PWAマニフェスト動的注入
       // =========================================================
 
       /**
        * pinyin-pro を安全に呼び出す（CDN未読込・遅延・失敗時もクラッシュしない）
        */
-      function toPinyin(text) {
+      function getPinyin(text) {
         try {
           if (window.pinyinPro && typeof window.pinyinPro.pinyin === 'function') {
             return window.pinyinPro.pinyin(String(text || ''), { toneType: 'symbol' }) || '';
@@ -719,6 +801,91 @@
       function isInvalidKeyError(err) {
         const msg = String(err && err.message ? err.message : err || '');
         return /API_KEY_INVALID|API key not valid|invalid api key|PERMISSION_DENIED/i.test(msg);
+      }
+
+      /**
+       * インラインWeb App Manifest（Blob URL）とSVGアプリアイコンを動的注入
+       */
+      function setupPwaAssets() {
+        try {
+          const svgMarkup = [
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">',
+            '<rect width="192" height="192" rx="40" fill="#1d4ed8"/>',
+            '<circle cx="96" cy="96" r="68" fill="#2563eb"/>',
+            '<text x="96" y="114" font-family="sans-serif" font-size="76" font-weight="bold" fill="#ffffff" text-anchor="middle">台</text>',
+            '</svg>'
+          ].join('');
+          const svgUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup);
+
+          // apple-touch-icon を追加
+          const appleLink = document.createElement('link');
+          appleLink.rel = 'apple-touch-icon';
+          appleLink.href = svgUrl;
+          document.head.appendChild(appleLink);
+
+          // Web App Manifest を Blob URL で生成・追加
+          const manifestObj = {
+            name: '台湾華語　練習アプリby川本',
+            short_name: '台湾華語練習',
+            start_url: window.location.href,
+            display: 'standalone',
+            background_color: '#f3f5f9',
+            theme_color: '#1d4ed8',
+            icons: [
+              {
+                src: svgUrl,
+                sizes: '192x192',
+                type: 'image/svg+xml',
+                purpose: 'any'
+              }
+            ]
+          };
+          const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+          const manifestUrl = URL.createObjectURL(blob);
+          const manifestLink = document.createElement('link');
+          manifestLink.rel = 'manifest';
+          manifestLink.href = manifestUrl;
+          document.head.appendChild(manifestLink);
+        } catch (e) {}
+      }
+
+      /**
+       * ホーム画面追加モーダルを開く（端末別に分かりやすい手順を表示）
+       */
+      function openInstallModal() {
+        if (!dom.installModal || !dom.installModalBody) return;
+
+        if (isIOS) {
+          dom.installModalBody.innerHTML = [
+            '<p class="font-semibold text-slate-800">iPhone / iPad（Safari）での手順：</p>',
+            '<ol class="list-decimal list-inside space-y-2 text-slate-700">',
+            '<li>画面下の <span class="font-bold text-blue-700">共有ボタン（□に↑）</span> をタップします。</li>',
+            '<li>メニューを下にスクロールし、<span class="font-bold text-blue-700">「ホーム画面に追加」</span> を選択します。</li>',
+            '<li>右上の <span class="font-bold text-blue-700">「追加」</span> をタップすると完了です。</li>',
+            '</ol>',
+            '<p class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-2.5">',
+            '※LINEや他アプリ内のブラウザで開いている場合は、一度 <span class="font-bold">Safari</span> で開き直してから操作してください。',
+            '</p>'
+          ].join('');
+        } else {
+          dom.installModalBody.innerHTML = [
+            '<p class="font-semibold text-slate-800">Android（Chrome）での手順：</p>',
+            '<ol class="list-decimal list-inside space-y-2 text-slate-700">',
+            '<li>ブラウザ右上の <span class="font-bold text-blue-700">メニュー（⋮）</span> をタップします。</li>',
+            '<li><span class="font-bold text-blue-700">「ホーム画面に追加」</span> または <span class="font-bold text-blue-700">「アプリをインストール」</span> を選択します。</li>',
+            '<li>確認画面で <span class="font-bold text-blue-700">「追加」</span> をタップすると完了です。</li>',
+            '</ol>',
+            '<p class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-2.5">',
+            '※他アプリ内の画面やプレビュー画面ではなく、直接 <span class="font-bold">Chrome</span> でURLを開いて操作してください。',
+            '</p>'
+          ].join('');
+        }
+
+        dom.installModal.classList.remove('hidden');
+      }
+
+      function closeInstallModal() {
+        if (dom.installModal) dom.installModal.classList.add('hidden');
       }
 
       // =========================================================
@@ -819,6 +986,7 @@
         // 旧バージョンで保存されたAPIキーも自動引き継ぎ
         apiKey = normalizeKey(
           storageGet(KEY_API) ||
+          storageGet('tw_transcriber_pro_v8_api_key') ||
           storageGet('tw_transcriber_pro_v7_api_key') ||
           storageGet('tw_transcriber_pro_v6_api_key') ||
           storageGet('tw_transcriber_pro_v5_api_key') ||
@@ -831,21 +999,21 @@
 
         stickyModel = (
           storageGet(KEY_STICKY_MODEL) ||
+          storageGet('tw_transcriber_pro_v8_sticky_model') ||
           storageGet('tw_transcriber_pro_v7_sticky_model') ||
-          storageGet('tw_transcriber_pro_v6_sticky_model') ||
-          storageGet('tw_transcriber_pro_v5_sticky_model')
+          storageGet('tw_transcriber_pro_v6_sticky_model')
         ).trim();
 
         selectedModel = (
           storageGet(KEY_MODEL_OVERRIDE) ||
-          storageGet('tw_transcriber_pro_v7_model_override') ||
-          storageGet('tw_transcriber_pro_v6_model_override')
+          storageGet('tw_transcriber_pro_v8_model_override') ||
+          storageGet('tw_transcriber_pro_v7_model_override')
         ).trim() || 'auto';
 
-        const savedOrig = storageGet(KEY_SHOW_ORIGINAL) || storageGet('tw_transcriber_pro_v7_show_original');
+        const savedOrig = storageGet(KEY_SHOW_ORIGINAL) || storageGet('tw_transcriber_pro_v8_show_original');
         showOriginal = savedOrig !== 'off';
 
-        const savedSize = storageGet(KEY_COMPACT_SIZE) || storageGet('tw_transcriber_pro_v7_compact_size');
+        const savedSize = storageGet(KEY_COMPACT_SIZE) || storageGet('tw_transcriber_pro_v8_compact_size');
         compactSize = (savedSize === 'sm' || savedSize === 'lg') ? savedSize : 'md';
 
         if (dom.apiKeyInput && apiKey) {
@@ -864,6 +1032,14 @@
         updateApiStatusBadge();
       }
 
+      function persistCurrentKeyFromInput() {
+        if (dom.apiKeyInput) {
+          const typed = normalizeKey(dom.apiKeyInput.value);
+          if (typed) saveApiKey(typed);
+          else if (apiKey) saveApiKey(apiKey);
+        }
+      }
+
       function saveStickyModel(modelName) {
         stickyModel = String(modelName || '').trim();
         storageSet(KEY_STICKY_MODEL, stickyModel);
@@ -879,7 +1055,7 @@
       function updateApiStatusBadge() {
         if (!dom.apiStatusPill) return;
         if (apiKey) {
-          dom.apiStatusPill.textContent = '設定済み';
+          dom.apiStatusPill.textContent = '設定済';
           dom.apiStatusPill.className = 'px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
         } else {
           dom.apiStatusPill.textContent = '未設定';
@@ -964,9 +1140,6 @@
         } catch (e) {}
       }
 
-      /**
-       * 台湾華語（zh-TW）音声を優先選択する
-       */
       function getPreferredTwVoice() {
         if (!availableVoices.length) refreshTtsVoices();
         if (!availableVoices.length) return null;
@@ -1024,9 +1197,6 @@
         finishTtsSession(resumeIfPaused !== false);
       }
 
-      /**
-       * クリックイベント内で同期的に台湾華語を再生する（iOS無音バグ・録音競合対策済み）
-       */
       function speakTaiwanese(text, rate, btn) {
         const cleanText = String(text || '').trim();
         if (!cleanText) return;
@@ -1045,7 +1215,6 @@
           return;
         }
 
-        // 再生中の同じボタンをタップした場合は停止
         if (activeTtsBtn === btn) {
           stopTTS(true);
           return;
@@ -1059,7 +1228,7 @@
           activeTtsBtn = null;
         }
 
-        // iOS無音バグ対策：speaking または pending のときのみ cancel() を実行
+        // iOS無音バグ対策：speaking または pending のときのみ cancel()
         try {
           if (synth.speaking || synth.pending) {
             synth.cancel();
@@ -1069,11 +1238,9 @@
         // 録音中のオーディオ競合対策
         if (wantRecording || isRecognizing || isStarting) {
           if (isIOS) {
-            // iOSでは確実に録音を完全停止してから再生（再生後の自動再開なし）
             stopRecording(false);
             showToast('発音再生のため録音を停止しました');
           } else if (!wasPausedForTts) {
-            // Android/PCでは再生中のみ一時停止し、終了後に自動再開
             pausedForTTS = true;
             clearRecognitionTimers();
             pendingBackoffMs = 0;
@@ -1122,7 +1289,6 @@
             finishTtsSession(true);
           };
 
-          // onend 未発火対策：最大安全タイマーとポーリング監視
           const maxDurationMs = Math.max(4500, Math.min(35000, Math.ceil((cleanText.length * 480) / rate) + 3500));
           ttsSafetyTimer = setTimeout(() => {
             if (currentSession !== ttsSessionId) return;
@@ -1153,9 +1319,6 @@
         }
       }
 
-      /**
-       * ピンイン表示カード用の音声再生ボタン行を生成
-       */
       function createTtsControlsRow(chineseText) {
         const row = document.createElement('div');
         row.className = 'tts-controls flex items-center flex-wrap gap-1.5 mt-2';
@@ -1185,9 +1348,6 @@
       // 6. 高速翻訳エンジン（Gemini REST API v1beta）
       // =========================================================
 
-      /**
-       * タイムアウト付き fetch JSON ヘルパー（6秒タイムアウト）
-       */
       async function fetchJsonWithTimeout(url, options, timeoutMs) {
         const controller = typeof AbortController === 'function' ? new AbortController() : null;
         let timerId = null;
@@ -1379,7 +1539,7 @@
       }
 
       // =========================================================
-      // 7. モード別初期画面・高密度レイアウト・確実な自動スクロール
+      // 7. モード別初期画面・高密度レイアウト・スマート自動スクロール
       // =========================================================
 
       function isNearBottom() {
@@ -1399,10 +1559,16 @@
       }
 
       /**
-       * 2重の requestAnimationFrame を使って確実に最新の発話（一番下）まで自動スクロールする
+       * 2重の requestAnimationFrame によるスマート自動スクロール
+       * force=true のときは必ず最下部へ移動。force=false のときはユーザーが上にスクロール中なら維持。
        */
-      function scrollToBottomForce() {
+      function scrollToBottom(force) {
         if (!dom.transcriptScroll) return;
+        const shouldScroll = force || isNearBottom();
+        if (!shouldScroll) {
+          syncScrollBottomBtn();
+          return;
+        }
         const doScroll = () => {
           if (!dom.transcriptScroll) return;
           dom.transcriptScroll.scrollTop = dom.transcriptScroll.scrollHeight;
@@ -1461,12 +1627,16 @@
       function applyModeLayout() {
         const modeKey = dom.modeSelect ? dom.modeSelect.value : 'tw-practice';
         const isCompact = modeKey === 'tw-translate';
+        const isJpToTw = modeKey === 'jp-to-tw';
 
         if (dom.transcriptScroll) {
           dom.transcriptScroll.classList.toggle('compact-mode', isCompact);
         }
         if (dom.compactOptionsBar) {
           dom.compactOptionsBar.classList.toggle('hidden', !isCompact);
+        }
+        if (dom.jpTextInputBar) {
+          dom.jpTextInputBar.classList.toggle('hidden', !isJpToTw);
         }
 
         updateEmptyStateContent();
@@ -1487,7 +1657,7 @@
         if (dom.emptyStateCard) dom.emptyStateCard.classList.add('hidden');
         dom.interimPreviewText.textContent = trimmed;
         dom.interimPreview.classList.remove('hidden');
-        scrollToBottomForce();
+        scrollToBottom(false);
       }
 
       // =========================================================
@@ -1540,9 +1710,8 @@
         transEl.textContent = translatedText;
         outputArea.appendChild(transEl);
 
-        // 日本語→台湾華語モードでは翻訳後の繁体字に対するピンインと発音ボタンを追加
         if (mode === 'jp-to-tw') {
-          const py = toPinyin(translatedText);
+          const py = getPinyin(translatedText);
           if (py) {
             const pyEl = document.createElement('div');
             pyEl.className = 'trans-pinyin text-xs sm:text-sm font-mono text-slate-500 mt-1 break-words select-text';
@@ -1552,7 +1721,6 @@
           outputArea.appendChild(createTtsControlsRow(translatedText));
         }
 
-        // 通常モードのカード右下に小さく使用モデル名を表示（高密度モードではCSSで非表示）
         if (modelName) {
           const badgeRow = document.createElement('div');
           badgeRow.className = 'model-badge-row flex justify-end mt-1.5';
@@ -1566,21 +1734,21 @@
         }
       }
 
-      async function runCardTranslation(text, mode, outputArea) {
+      async function runCardTranslation(text, mode, outputArea, forceScroll) {
         const keyNow = normalizeKey(dom.apiKeyInput ? dom.apiKeyInput.value : '') || apiKey;
         if (!keyNow) {
           renderTranslationError(
             outputArea,
             'APIキーが未設定です。右上の「⚙️ 設定」からGemini APIキーを保存してください。',
-            () => runCardTranslation(text, mode, outputArea)
+            () => runCardTranslation(text, mode, outputArea, true)
           );
-          scrollToBottomForce();
+          scrollToBottom(Boolean(forceScroll));
           return;
         }
         if (keyNow !== apiKey) saveApiKey(keyNow);
 
         renderTranslationLoading(outputArea, '翻訳中...');
-        scrollToBottomForce();
+        scrollToBottom(Boolean(forceScroll));
 
         try {
           const prompt = buildTranslationPrompt(text, mode);
@@ -1589,25 +1757,28 @@
             if (lbl) lbl.textContent = progressText;
           });
           renderTranslationSuccess(outputArea, result.text, result.model, mode);
-          scrollToBottomForce();
+          scrollToBottom(Boolean(forceScroll));
         } catch (err) {
           const msg = err && err.message ? err.message : '翻訳リクエストに失敗しました';
-          renderTranslationError(outputArea, msg, () => runCardTranslation(text, mode, outputArea));
-          scrollToBottomForce();
+          renderTranslationError(outputArea, msg, () => runCardTranslation(text, mode, outputArea, true));
+          scrollToBottom(Boolean(forceScroll));
         }
       }
 
-      function commitUtterance(text, mode) {
+      function commitUtterance(text, mode, options) {
+        const opts = options || {};
         const cleanText = String(text || '').trim();
         if (!cleanText || !dom.transcriptList) return false;
 
-        // 1.5秒以内の同一文二重確定を防止
-        const now = Date.now();
-        if (cleanText === lastCommittedText && (now - lastCommittedAt) < DEDUP_WINDOW_MS) {
-          return false;
+        // 音声入力時の1.5秒以内同一文二重確定を防止（手動テキスト入力時はスキップ）
+        if (!opts.skipDedup) {
+          const now = Date.now();
+          if (cleanText === lastCommittedText && (now - lastCommittedAt) < DEDUP_WINDOW_MS) {
+            return false;
+          }
+          lastCommittedText = cleanText;
+          lastCommittedAt = now;
         }
-        lastCommittedText = cleanText;
-        lastCommittedAt = now;
 
         if (dom.emptyStateCard) dom.emptyStateCard.classList.add('hidden');
 
@@ -1624,7 +1795,7 @@
 
         const pill = document.createElement('span');
         pill.className = 'mode-pill px-2 py-0.5 rounded-full text-[10px] font-bold ' + meta.pillClass;
-        pill.textContent = meta.pill;
+        pill.textContent = opts.fromTextInput ? (meta.pill + '（文字）') : meta.pill;
 
         const timeEl = document.createElement('span');
         timeEl.className = 'card-time text-[11px] font-medium text-slate-400 tabular-nums';
@@ -1640,7 +1811,7 @@
         card.appendChild(origEl);
 
         if (mode === 'tw-practice') {
-          const py = toPinyin(cleanText);
+          const py = getPinyin(cleanText);
           if (py) {
             const pyEl = document.createElement('div');
             pyEl.className = 'orig-pinyin text-sm font-mono text-slate-500 mt-1 break-words select-text';
@@ -1652,7 +1823,7 @@
           const outputArea = document.createElement('div');
           outputArea.className = 'output-area mt-2 pt-2 border-t border-slate-100';
           card.appendChild(outputArea);
-          runCardTranslation(cleanText, mode, outputArea);
+          runCardTranslation(cleanText, mode, outputArea, Boolean(opts.forceScroll));
         }
 
         if (dom.interimPreview && dom.interimPreview.parentNode === dom.transcriptList) {
@@ -1661,8 +1832,27 @@
           dom.transcriptList.appendChild(card);
         }
 
-        scrollToBottomForce();
+        scrollToBottom(Boolean(opts.forceScroll));
         return true;
+      }
+
+      /**
+       * 日本語モードのテキスト入力送信処理
+       */
+      function submitJpTextInput() {
+        if (!dom.jpTextInput) return;
+        const text = dom.jpTextInput.value.trim();
+        if (!text) {
+          showToast('翻訳したい日本語を入力してください');
+          return;
+        }
+        persistCurrentKeyFromInput();
+        dom.jpTextInput.value = '';
+        commitUtterance(text, 'jp-to-tw', {
+          skipDedup: true,
+          fromTextInput: true,
+          forceScroll: true
+        });
       }
 
       // =========================================================
@@ -1688,10 +1878,6 @@
         }
       }
 
-      /**
-       * 録音ボタンおよびライブステータスバーの表示を更新
-       * state: 'idle' | 'connecting' | 'active' | 'speaking' | 'reconnecting' | 'tts'
-       */
       function updateMicButtonUI(state) {
         if (!dom.micBtn || !dom.micBtnIcon || !dom.micBtnLabel) return;
 
@@ -1916,7 +2102,6 @@
               return;
             }
 
-            // Android/PC：一時エラー時は500ms〜2000msで自動復帰
             errorRetryCount = Math.min(errorRetryCount + 1, 4);
             pendingBackoffMs = Math.min(ERROR_BACKOFF_MAX_MS, ERROR_BACKOFF_STEP_MS * errorRetryCount);
             updateMicButtonUI('reconnecting');
@@ -1973,7 +2158,6 @@
 
             if (wantRecording) {
               if (isIOS) {
-                // iOSではゾンビ状態を防ぐため即座に停止状態へ戻す
                 wantRecording = false;
                 pendingBackoffMs = 0;
                 updateMicButtonUI('idle');
@@ -2037,7 +2221,6 @@
         isStarting = true;
         updateMicButtonUI('connecting');
 
-        // 3秒以内にonstartが返らない場合は強制リセットして停止状態へ戻す
         startTimeoutTimer = setTimeout(() => {
           startTimeoutTimer = null;
           if (!isStarting || isRecognizing) return;
@@ -2076,14 +2259,8 @@
       }
 
       function startRecording() {
-        // 録音開始前に入力欄のAPIキーを4重ストレージへ自動保存
-        if (dom.apiKeyInput) {
-          const typed = normalizeKey(dom.apiKeyInput.value);
-          if (typed) saveApiKey(typed);
-          else if (apiKey) saveApiKey(apiKey);
-        }
+        persistCurrentKeyFromInput();
 
-        // 再生中のTTSがあれば停止してから録音開始
         if (activeTtsBtn) {
           stopTTS(false);
         }
@@ -2185,6 +2362,39 @@
       // =========================================================
 
       function bindEvents() {
+        // ホーム画面追加ボタン
+        if (dom.installAppBtn) {
+          dom.installAppBtn.addEventListener('click', async () => {
+            if (deferredInstallPrompt) {
+              try {
+                deferredInstallPrompt.prompt();
+                const choice = await deferredInstallPrompt.userChoice;
+                deferredInstallPrompt = null;
+                if (choice && choice.outcome === 'accepted') {
+                  showToast('ホーム画面に追加しました');
+                }
+                return;
+              } catch (e) {
+                deferredInstallPrompt = null;
+              }
+            }
+            openInstallModal();
+          });
+        }
+
+        // ホーム画面追加モーダル閉じる操作
+        if (dom.installModalCloseBtn) {
+          dom.installModalCloseBtn.addEventListener('click', closeInstallModal);
+        }
+        if (dom.installModalCloseX) {
+          dom.installModalCloseX.addEventListener('click', closeInstallModal);
+        }
+        if (dom.installModal) {
+          dom.installModal.addEventListener('click', (e) => {
+            if (e.target === dom.installModal) closeInstallModal();
+          });
+        }
+
         // 設定パネル開閉
         if (dom.settingsToggleBtn && dom.apiSettingsDrawer) {
           dom.settingsToggleBtn.addEventListener('click', () => {
@@ -2329,6 +2539,19 @@
           });
         }
 
+        // 日本語モード：テキスト入力送信（ボタン & Enterキー）
+        if (dom.jpTextSubmitBtn) {
+          dom.jpTextSubmitBtn.addEventListener('click', submitJpTextInput);
+        }
+        if (dom.jpTextInput) {
+          dom.jpTextInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.isComposing) {
+              e.preventDefault();
+              submitJpTextInput();
+            }
+          });
+        }
+
         // 高密度モード：原文表示 ON/OFF トグル
         if (dom.toggleOriginalBtn) {
           dom.toggleOriginalBtn.addEventListener('click', () => {
@@ -2438,6 +2661,14 @@
             showToast('会話履歴をクリアしました');
           });
         }
+
+        // PWA beforeinstallprompt 捕捉
+        try {
+          window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+          });
+        } catch (e) {}
       }
 
       // =========================================================
@@ -2446,6 +2677,11 @@
 
       function init() {
         // DOM要素をキャッシュ
+        dom.installAppBtn = document.getElementById('install-app-btn');
+        dom.installModal = document.getElementById('install-modal');
+        dom.installModalBody = document.getElementById('install-modal-body');
+        dom.installModalCloseBtn = document.getElementById('install-modal-close-btn');
+        dom.installModalCloseX = document.getElementById('install-modal-close-x');
         dom.settingsToggleBtn = document.getElementById('settings-toggle-btn');
         dom.apiStatusPill = document.getElementById('api-status-pill');
         dom.apiSettingsDrawer = document.getElementById('api-settings-drawer');
@@ -2473,6 +2709,9 @@
         dom.interimPreview = document.getElementById('interim-preview');
         dom.interimPreviewText = document.getElementById('interim-preview-text');
         dom.scrollBottomBtn = document.getElementById('scroll-bottom-btn');
+        dom.jpTextInputBar = document.getElementById('jp-text-input-bar');
+        dom.jpTextInput = document.getElementById('jp-text-input');
+        dom.jpTextSubmitBtn = document.getElementById('jp-text-submit-btn');
         dom.micLiveStatus = document.getElementById('mic-live-status');
         dom.micLiveDot = document.getElementById('mic-live-dot');
         dom.micLiveText = document.getElementById('mic-live-text');
@@ -2484,15 +2723,18 @@
         dom.clearBtn = document.getElementById('clear-btn');
         dom.toast = document.getElementById('toast');
 
-        // 1. UIボタンのイベント登録を最優先で実行
+        // 1. UIイベント登録を最優先で実行
         bindEvents();
 
-        // 2. 端末プロファイルバッジ反映
+        // 2. PWAマニフェスト & アイコンを動的注入
+        setupPwaAssets();
+
+        // 3. 端末プロファイルバッジ反映
         const envLabel = isIOS ? 'iOS最適化' : 'Android/PC最適化';
         if (dom.envModeBadge) dom.envModeBadge.textContent = envLabel;
         if (dom.settingsEnvBadge) dom.settingsEnvBadge.textContent = envLabel;
 
-        // 3. 保存済み設定・レイアウト・初期ガイドの反映
+        // 4. 保存済み設定・レイアウト・初期ガイドの反映
         try {
           loadSettings();
         } catch (e) {}
@@ -2500,7 +2742,7 @@
         applyModeLayout();
         updateMicButtonUI('idle');
 
-        // 4. 音声認識・音声合成の初期化（失敗してもUIを止めない）
+        // 5. 音声認識・音声合成の初期化（失敗してもUIを止めない）
         try {
           recognition = createRecognitionInstance();
         } catch (e) {
