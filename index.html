@@ -234,6 +234,45 @@
       font-size: 14px;
       line-height: 1.35;
     }
+
+    /* 日本語→台湾華語モード：相手に見せやすい特大台湾華語レイアウト */
+    .utterance-card[data-mode="jp-to-tw"] .orig-text {
+      font-size: 14px;
+      line-height: 1.4;
+      font-weight: 500;
+      color: #64748b;
+    }
+    .utterance-card[data-mode="jp-to-tw"] .trans-text {
+      font-size: 27px;
+      line-height: 1.32;
+      font-weight: 800;
+      color: #1e40af;
+      letter-spacing: 0.01em;
+    }
+    @media (min-width: 640px) {
+      .utterance-card[data-mode="jp-to-tw"] .trans-text {
+        font-size: 32px;
+      }
+    }
+    .utterance-card[data-mode="jp-to-tw"] .trans-pinyin {
+      font-size: 14px;
+      color: #475569;
+      margin-top: 4px;
+    }
+
+    /* 周囲の会話AI録音 音量メーター */
+    .ambient-meter-track {
+      height: 6px;
+      background-color: #e2e8f0;
+      border-radius: 9999px;
+      overflow: hidden;
+    }
+    .ambient-meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #10b981, #f59e0b, #ef4444);
+      transition: width 80ms linear;
+    }
   </style>
 </head>
 <body class="text-slate-800 overflow-hidden select-none">
@@ -245,25 +284,36 @@
     <header class="bg-white border-b border-slate-200/90 px-2.5 sm:px-3 pt-2.5 pb-2 shadow-sm shrink-0 z-20">
       <div class="max-w-2xl mx-auto space-y-2">
 
-        <!-- タイトル & ホーム追加・設定ボタン行 -->
-        <div class="flex items-center justify-between gap-1.5">
+        <!-- タイトル & 会話帳・ホーム追加・設定ボタン行 -->
+        <div class="flex items-center justify-between gap-1">
           <div class="flex items-center gap-1 min-w-0">
             <span class="text-base shrink-0" aria-hidden="true">🇹🇼</span>
-            <h1 class="text-[12.5px] sm:text-base font-bold text-slate-900 truncate leading-tight">
+            <h1 class="text-[12px] sm:text-base font-bold text-slate-900 truncate leading-tight">
               台湾華語　練習アプリby川本
             </h1>
           </div>
 
           <div class="flex items-center gap-1 shrink-0">
+            <!-- オフライン会話帳ボタン -->
+            <button
+              type="button"
+              id="phrasebook-btn"
+              class="flex items-center gap-0.5 px-2 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 active:bg-emerald-200 text-[11px] sm:text-xs font-bold text-emerald-800 transition shrink-0 cursor-pointer"
+              title="ネットなしでも使える台湾引率会話帳"
+            >
+              <span>📖</span>
+              <span>会話帳</span>
+            </button>
+
             <!-- ホーム画面に追加ボタン -->
             <button
               type="button"
               id="install-app-btn"
-              class="flex items-center gap-1 px-2 py-1.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 active:bg-blue-200 text-[11px] sm:text-xs font-bold text-blue-800 transition shrink-0 cursor-pointer"
+              class="flex items-center gap-0.5 px-2 py-1.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 active:bg-blue-200 text-[11px] sm:text-xs font-bold text-blue-800 transition shrink-0 cursor-pointer"
               title="スマホのホーム画面にアイコンを追加"
             >
               <span>📲</span>
-              <span>ホーム追加</span>
+              <span class="hidden sm:inline">ホーム追加</span>
             </button>
 
             <!-- 設定ボタン -->
@@ -274,7 +324,8 @@
               aria-controls="api-settings-drawer"
               class="flex items-center gap-1 px-2 py-1.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 active:bg-slate-200 text-[11px] sm:text-xs font-semibold text-slate-700 transition shrink-0 cursor-pointer"
             >
-              <span>⚙️ 設定</span>
+              <span>⚙️</span>
+              <span class="hidden sm:inline">設定</span>
               <span
                 id="api-status-pill"
                 class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800"
@@ -283,6 +334,21 @@
               </span>
             </button>
           </div>
+        </div>
+
+        <!-- オフライン検知バナー（ネット切断時に自動表示） -->
+        <div
+          id="offline-banner"
+          class="hidden flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-semibold"
+        >
+          <span class="truncate">📵 オフライン中：履歴・キャッシュ・会話帳が使えます</span>
+          <button
+            type="button"
+            id="offline-open-phrasebook-btn"
+            class="px-2 py-0.5 rounded-lg bg-amber-600 text-white text-[10px] font-bold shrink-0 cursor-pointer"
+          >
+            会話帳を開く
+          </button>
         </div>
 
         <!-- 折りたたみ式 API設定パネル -->
@@ -384,16 +450,16 @@
           ></div>
         </section>
 
-        <!-- 4モード選択ドロップダウン（矢印の後ろに国旗を置かない分かりやすい表記） -->
+        <!-- 4モード選択ドロップダウン（初期デフォルトを「日本語→台湾華語」に設定） -->
         <div class="relative">
           <select
             id="mode-select"
             aria-label="文字起こし・翻訳モード選択"
             class="w-full appearance-none bg-blue-50/90 border border-blue-200 text-blue-950 font-bold text-xs sm:text-sm rounded-xl px-3 py-2 pr-8 focus:outline-none focus:ring-2 focus:ring-blue-500 transition cursor-pointer"
           >
-            <option value="tw-practice">🇹🇼 台湾華語（音声・文字）：発音練習（ピンイン付）</option>
+            <option value="jp-to-tw" selected>🇯🇵 日本語（音声・文字） → 台湾華語訳＋ピンイン</option>
             <option value="tw-translate">🇹🇼 台湾華語を聞く → 日本語訳（字幕・高密度）</option>
-            <option value="jp-to-tw">🇯🇵 日本語（音声・文字） → 台湾華語訳＋ピンイン</option>
+            <option value="tw-practice">🇹🇼 台湾華語（音声・文字）：発音練習（ピンイン付）</option>
             <option value="en-translate">🇺🇸 英語を聞く → 日本語訳</option>
           </select>
           <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-blue-700 text-xs">
@@ -456,12 +522,12 @@
             id="empty-state-card"
             class="bg-white border border-dashed border-slate-300 rounded-2xl p-5 text-center text-slate-500 mt-3 mx-3 shadow-sm"
           >
-            <div id="empty-state-icon" class="text-3xl mb-2" aria-hidden="true">🗣️</div>
+            <div id="empty-state-icon" class="text-3xl mb-2" aria-hidden="true">💬</div>
             <p id="empty-state-title" class="text-sm font-bold text-slate-800 mb-1.5">
-              台湾華語（音声・文字）：発音練習（ピンイン付）
+              日本語（音声・文字） → 台湾華語訳＋ピンイン
             </p>
             <p id="empty-state-desc" class="text-xs leading-relaxed text-slate-500">
-              下の『🎤 録音開始』で台湾華語を話すか、入力欄に台湾華語（漢字）を入力して『表示』を押すと、声調記号付きピンインと台湾華語の発音再生ボタンが表示されます（APIキー不要）。
+              下の入力欄から日本語を打つか『🎤 録音開始』で話すと、台湾華語（繁体字）を大きく表示します。『🔍 拡大表示』で相手に見せやすく、履歴も自動保存されます（要APIキー）。
             </p>
           </div>
 
@@ -492,6 +558,31 @@
     <!-- 下部固定コントロールバー -->
     <footer class="bg-white border-t border-slate-200/90 px-3 pt-2 safe-bottom shrink-0 z-20 shadow-[0_-3px_10px_rgba(15,23,42,0.05)]">
       <div class="max-w-2xl mx-auto space-y-2">
+
+        <!-- 台湾華語→日本語モード専用：雑音・遠距離向け「周囲の会話AI録音」バー -->
+        <div
+          id="ambient-ai-bar"
+          class="hidden pb-1.5 border-b border-slate-100 space-y-1.5"
+        >
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              id="ambient-rec-btn"
+              class="flex-1 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-white font-bold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-1.5 transition cursor-pointer"
+            >
+              <span id="ambient-rec-icon" aria-hidden="true">📡</span>
+              <span id="ambient-rec-label">周囲の会話を録音→AI翻訳（食事・授業向け）</span>
+            </button>
+          </div>
+          <!-- 録音中のみ表示する音量メーター＆タイマー -->
+          <div id="ambient-meter-row" class="hidden flex items-center gap-2 px-1">
+            <span id="ambient-timer" class="text-[11px] font-bold text-rose-600 tabular-nums shrink-0">00:00 / 00:30</span>
+            <div class="ambient-meter-track flex-1">
+              <div id="ambient-meter-fill" class="ambient-meter-fill"></div>
+            </div>
+            <span class="text-[10px] font-semibold text-slate-500 shrink-0">音量</span>
+          </div>
+        </div>
 
         <!-- 発音練習・日本語モード専用 テキスト入力バー (tw-practice / jp-to-tw 選択時のみ表示) -->
         <div
@@ -601,6 +692,145 @@
     </div>
   </div>
 
+  <!-- 相手に見せる特大表示モーダル -->
+  <div
+    id="show-card-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="show-modal-tw"
+    class="hidden fixed inset-0 z-50 flex flex-col justify-between bg-white p-5 sm:p-8"
+  >
+    <div class="flex items-center justify-between gap-2">
+      <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-xs font-bold">🇹🇼 相手に見せる表示</span>
+      <button
+        type="button"
+        id="show-modal-close-x"
+        class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold cursor-pointer"
+      >
+        ✕ 閉じる
+      </button>
+    </div>
+
+    <div class="flex-1 flex flex-col items-center justify-center text-center px-2 py-6 overflow-y-auto">
+      <div
+        id="show-modal-tw"
+        class="text-4xl sm:text-5xl font-extrabold text-slate-950 leading-snug break-words select-text"
+      ></div>
+      <div
+        id="show-modal-py"
+        class="text-base sm:text-xl font-mono text-slate-500 mt-4 break-words select-text"
+      ></div>
+      <div
+        id="show-modal-jp"
+        class="text-sm sm:text-base font-medium text-slate-500 mt-5 pt-4 border-t border-slate-200 max-w-lg break-words select-text"
+      ></div>
+    </div>
+
+    <div class="max-w-md w-full mx-auto space-y-2.5 safe-bottom">
+      <div class="grid grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          id="show-modal-speak-btn"
+          class="py-3 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 active:scale-[0.98] text-white text-sm sm:text-base font-bold shadow-sm transition cursor-pointer"
+        >
+          🔊 発音
+        </button>
+        <button
+          type="button"
+          id="show-modal-slow-btn"
+          class="py-3 px-4 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-300 active:scale-[0.98] text-teal-900 text-sm sm:text-base font-bold shadow-sm transition cursor-pointer"
+        >
+          🐢 ゆっくり
+        </button>
+      </div>
+      <button
+        type="button"
+        id="show-modal-close-btn"
+        class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold transition cursor-pointer"
+      >
+        元の画面に戻る
+      </button>
+    </div>
+  </div>
+
+  <!-- オフライン会話帳モーダル（ネット切断時も100%動作） -->
+  <div
+    id="phrasebook-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="phrasebook-title"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-[1px] p-3 sm:p-4"
+  >
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[88vh] flex flex-col border border-slate-200 overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <h2 id="phrasebook-title" class="text-sm sm:text-base font-bold text-slate-900">
+            📖 オフライン台湾引率会話帳
+          </h2>
+          <p class="text-[11px] text-slate-500">ネットなしでも発音・拡大表示が使えます</p>
+        </div>
+        <button
+          type="button"
+          id="phrasebook-close-x"
+          aria-label="閉じる"
+          class="w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-100 flex items-center justify-center text-sm font-bold cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- カテゴリタブ -->
+      <div id="phrasebook-tabs" class="flex items-center gap-1.5 px-3 py-2 bg-slate-50 border-b border-slate-200 overflow-x-auto shrink-0"></div>
+
+      <!-- フレーズ一覧 -->
+      <div id="phrasebook-list" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
+
+      <div class="p-3 border-t border-slate-200 shrink-0">
+        <button
+          type="button"
+          id="phrasebook-close-btn"
+          class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold cursor-pointer"
+        >
+          閉じる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 履歴クリア確認モーダル（誤消去防止・confirm不使用） -->
+  <div
+    id="clear-confirm-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="clear-confirm-title"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-[1px] p-4"
+  >
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4 border border-slate-200">
+      <h2 id="clear-confirm-title" class="text-base font-bold text-slate-900">
+        🗑️ 会話履歴をすべて消去しますか？
+      </h2>
+      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+        保存されている会話履歴がすべて削除されます。残しておきたい場合は先に「📋 全コピー」でメモ帳などに保存してください。
+      </p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          id="clear-cancel-btn"
+          class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold cursor-pointer"
+        >
+          キャンセル
+        </button>
+        <button
+          type="button"
+          id="clear-confirm-btn"
+          class="py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold cursor-pointer"
+        >
+          消去する
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- カスタムトースト通知（alert / confirm 不使用・pointer-events-none でタップ妨害なし） -->
   <div
     id="toast"
@@ -640,8 +870,15 @@
       const KEY_MODEL_OVERRIDE = STORAGE_PREFIX + 'model_override';
       const KEY_SHOW_ORIGINAL = STORAGE_PREFIX + 'show_original';
       const KEY_COMPACT_SIZE = STORAGE_PREFIX + 'compact_size';
+      const KEY_LAST_MODE = STORAGE_PREFIX + 'last_mode';
+      const KEY_HISTORY = STORAGE_PREFIX + 'history_v1';
+      const KEY_TRANS_CACHE = STORAGE_PREFIX + 'trans_cache_v1';
 
-      const FETCH_TIMEOUT_MS = 6000;
+      const MAX_HISTORY_ITEMS = 150;
+      const MAX_CACHE_ITEMS = 300;
+      const FETCH_TIMEOUT_MS = 8500;
+      const AUDIO_FETCH_TIMEOUT_MS = 22000;
+      const AMBIENT_MAX_SECONDS = 30;
       const AUTO_SCROLL_THRESHOLD_PX = 80;
       const START_TIMEOUT_MS = 3000;
       const WATCHDOG_MS = 3500;
@@ -652,6 +889,42 @@
 
       const TTS_RATE_NORMAL = 0.95;
       const TTS_RATE_SLOW = 0.65;
+
+      // オフラインでも100%使える台湾・生徒引率向け会話帳
+      const OFFLINE_PHRASES = {
+        '学校・交流': [
+          { jp: 'こんにちは、よろしくお願いします', tw: '你好，請多多指教', py: 'nǐ hǎo, qǐng duō duō zhǐ jiào' },
+          { jp: '私は日本の高校の引率教員です', tw: '我是日本高中的帶隊老師', py: 'wǒ shì rì běn gāo zhōng de dài duì lǎo shī' },
+          { jp: '本当にありがとうございます', tw: '非常謝謝你們', py: 'fēi cháng xiè xie nǐ men' },
+          { jp: 'もう一度ゆっくり言ってください', tw: '請再慢慢說一次', py: 'qǐng zài màn màn shuō yī cì' },
+          { jp: 'ここに書いてもらえますか？', tw: '可以請你寫在這裡嗎？', py: 'kě yǐ qǐng nǐ xiě zài zhè lǐ ma?' },
+          { jp: '一緒に写真を撮ってもいいですか？', tw: '請問可以一起拍照嗎？', py: 'qǐng wèn kě yǐ yī qǐ pāi zhào ma?' }
+        ],
+        '食事・アレルギー': [
+          { jp: 'とても美味しいです！', tw: '非常好吃！', py: 'fēi cháng hǎo chī!' },
+          { jp: '辛くしないでください', tw: '請不要加辣', py: 'qǐng bù yào jiā là' },
+          { jp: 'アレルギーがあります', tw: '我有食物過敏', py: 'wǒ yǒu shí wù guò mǐn' },
+          { jp: 'ピーナッツ・エビ・カニが食べられません', tw: '不能吃花生、蝦子和螃蟹', py: 'bù néng chī huā shēng, xiā zi hé páng xiè' },
+          { jp: 'お水をください', tw: '請給我水', py: 'qǐng gěi wǒ shuǐ' },
+          { jp: 'お会計をお願いします', tw: '不好意思，我要結帳', py: 'bù hǎo yì si, wǒ yào jié zhàng' }
+        ],
+        '体調・緊急': [
+          { jp: '生徒の体調が悪いです', tw: '學生身體不舒服', py: 'xué shēng shēn tǐ bù shū fu' },
+          { jp: '保健室／病院はどこですか？', tw: '請問保健室／醫院在哪裡？', py: 'qǐng wèn bǎo jiàn shì / yī yuàn zài nǎ lǐ?' },
+          { jp: '近くに薬局はありますか？', tw: '請問附近有藥局嗎？', py: 'qǐng wèn fù jìn yǒu yào jú ma?' },
+          { jp: '少し休ませてください', tw: '請讓我們休息一下', py: 'qǐng ràng wǒ men xiū xi yī xià' },
+          { jp: '落とし物を探しています', tw: '我們在找遺失的東西', py: 'wǒ men zài zhǎo yí shī de dōng xi' },
+          { jp: '助けてください', tw: '請幫幫我', py: 'qǐng bāng bāng wǒ' }
+        ],
+        '移動・買い物': [
+          { jp: 'トイレはどこですか？', tw: '請問廁所在哪裡？', py: 'qǐng wèn cè suǒ zài nǎ lǐ?' },
+          { jp: 'これはいくらですか？', tw: '請問這個多少錢？', py: 'qǐng wèn zhè ge duō shǎo qián?' },
+          { jp: '集合時間は何時ですか？', tw: '請問集合時間是幾點？', py: 'qǐng wèn jí hé shí jiān shì jǐ diǎn?' },
+          { jp: '駅／バス停はどこですか？', tw: '請問車站／公車站在哪裡？', py: 'qǐng wèn chē zhàn / gōng chē zhàn zài nǎ lǐ?' },
+          { jp: 'Wi-Fiはありますか？', tw: '請問這裡有Wi-Fi嗎？', py: 'qǐng wèn zhè lǐ yǒu Wi-Fi ma?' },
+          { jp: 'すみません、大丈夫です', tw: '不好意思，沒關係', py: 'bù hǎo yì si, méi guān xi' }
+        ]
+      };
 
       const PRESET_MODELS = [
         'gemini-3.5-flash-lite',
@@ -678,7 +951,7 @@
           pill: '台湾華語→日本語',
           pillClass: 'bg-blue-100 text-blue-800',
           title: '台湾華語を聞く → 日本語訳（字幕・高密度）',
-          desc: '下の『🎤 録音開始』を押して台湾華語を聞き取ると、日本語訳を字幕のように高密度で一覧表示します。上のバーで原文ON/OFFや文字サイズ（小・中・大）を切り替えられます（要APIキー）。'
+          desc: '近くの会話は『🎤 録音開始』、レストランや授業中など離れた会話・雑音が多い場所ではオレンジの『📡 周囲の会話を録音→AI翻訳』を使うと強力に聞き取れます（要APIキー）。'
         },
         'jp-to-tw': {
           lang: 'ja-JP',
@@ -686,7 +959,7 @@
           pill: '日本語→台湾華語',
           pillClass: 'bg-indigo-100 text-indigo-800',
           title: '日本語（音声・文字） → 台湾華語訳＋ピンイン',
-          desc: '下の『🎤 録音開始』で日本語を話すか、入力欄から日本語を文字入力して『翻訳』を押すと、自然な台湾華語（繁体字）と声調記号付きピンインに翻訳します。発音ボタンで相手に音声を聞かせることもできます（要APIキー）。'
+          desc: '下の入力欄から日本語を打つか『🎤 録音開始』で話すと、台湾華語（繁体字）を大きく表示します。『🔍 拡大表示』で相手に見せやすく、履歴も自動保存されます（要APIキー）。'
         },
         'en-translate': {
           lang: 'en-US',
@@ -707,6 +980,20 @@
       let discoveredModels = [];
       let showOriginal = true;
       let compactSize = 'md'; // 'sm' | 'md' | 'lg'
+      let historyItems = [];
+      let translationCache = {};
+      let activePhraseCategory = '学校・交流';
+      let currentShowModalData = { tw: '', py: '', jp: '' };
+
+      // 周囲の会話AI録音（MediaRecorder）状態
+      let ambientRecorder = null;
+      let ambientStream = null;
+      let ambientChunks = [];
+      let ambientRecording = false;
+      let ambientTimerId = null;
+      let ambientSeconds = 0;
+      let ambientAudioCtx = null;
+      let ambientMeterRaf = null;
 
       // PWA インストールプロンプト保持
       let deferredInstallPrompt = null;
@@ -730,7 +1017,7 @@
 
       // 仮テキスト救済・二重確定防止
       let utteranceCommitted = false;
-      let activeUtteranceMode = 'tw-practice';
+      let activeUtteranceMode = 'jp-to-tw';
       let lastInterimText = '';
       let bestInterimText = '';
       let lastRescuedSnapshot = '';
@@ -1019,6 +1306,23 @@
         const savedSize = storageGet(KEY_COMPACT_SIZE) || storageGet('tw_transcriber_pro_v8_compact_size');
         compactSize = (savedSize === 'sm' || savedSize === 'lg') ? savedSize : 'md';
 
+        // 起動時モード復元（初回は最もよく使う jp-to-tw をデフォルトに）
+        const savedMode = storageGet(KEY_LAST_MODE);
+        if (dom.modeSelect) {
+          dom.modeSelect.value = (savedMode && MODES[savedMode]) ? savedMode : 'jp-to-tw';
+        }
+
+        // 翻訳キャッシュ読み込み
+        try {
+          const rawCache = window.localStorage.getItem(KEY_TRANS_CACHE);
+          if (rawCache) {
+            const parsed = JSON.parse(rawCache);
+            if (parsed && typeof parsed === 'object') translationCache = parsed;
+          }
+        } catch (e) {
+          translationCache = {};
+        }
+
         if (dom.apiKeyInput && apiKey) {
           dom.apiKeyInput.value = apiKey;
         }
@@ -1026,6 +1330,177 @@
         renderModelOptions();
         updateStickyHint();
         updateCompactToolbarUI();
+      }
+
+      // =========================================================
+      // 4.5 会話履歴の永続保存・翻訳キャッシュ・オフライン検知
+      // =========================================================
+
+      function saveHistoryToStorage() {
+        try {
+          if (historyItems.length > MAX_HISTORY_ITEMS) {
+            historyItems = historyItems.slice(historyItems.length - MAX_HISTORY_ITEMS);
+          }
+          window.localStorage.setItem(KEY_HISTORY, JSON.stringify(historyItems));
+        } catch (e) {
+          // 容量超過時は古い履歴を削って再保存
+          try {
+            historyItems = historyItems.slice(-40);
+            window.localStorage.setItem(KEY_HISTORY, JSON.stringify(historyItems));
+          } catch (e2) {}
+        }
+      }
+
+      function loadHistoryFromStorage() {
+        try {
+          const raw = window.localStorage.getItem(KEY_HISTORY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed) || parsed.length === 0) return;
+          historyItems = parsed;
+          historyItems.forEach((item) => {
+            renderHistoryCard(item, { restoring: true });
+          });
+          scrollToBottom(true);
+        } catch (e) {
+          historyItems = [];
+        }
+      }
+
+      function updateHistoryItem(itemId, patch) {
+        for (let i = historyItems.length - 1; i >= 0; i--) {
+          if (historyItems[i].id === itemId) {
+            Object.assign(historyItems[i], patch);
+            saveHistoryToStorage();
+            return;
+          }
+        }
+      }
+
+      function getCachedTranslation(mode, text) {
+        const key = mode + '::' + String(text || '').trim();
+        return translationCache[key] || null;
+      }
+
+      function setCachedTranslation(mode, text, translatedText) {
+        try {
+          const key = mode + '::' + String(text || '').trim();
+          translationCache[key] = translatedText;
+          const keys = Object.keys(translationCache);
+          if (keys.length > MAX_CACHE_ITEMS) {
+            const removeCount = keys.length - MAX_CACHE_ITEMS;
+            for (let i = 0; i < removeCount; i++) {
+              delete translationCache[keys[i]];
+            }
+          }
+          window.localStorage.setItem(KEY_TRANS_CACHE, JSON.stringify(translationCache));
+        } catch (e) {}
+      }
+
+      function updateOnlineStatusUI() {
+        if (!dom.offlineBanner) return;
+        const isOnline = navigator.onLine !== false;
+        dom.offlineBanner.classList.toggle('hidden', isOnline);
+      }
+
+      // =========================================================
+      // 4.6 拡大表示モーダル & オフライン会話帳
+      // =========================================================
+
+      function openShowModal(twText, pyText, jpText) {
+        if (!dom.showCardModal) return;
+        currentShowModalData = {
+          tw: String(twText || ''),
+          py: String(pyText || ''),
+          jp: String(jpText || '')
+        };
+        if (dom.showModalTw) dom.showModalTw.textContent = currentShowModalData.tw;
+        if (dom.showModalPy) dom.showModalPy.textContent = currentShowModalData.py;
+        if (dom.showModalJp) {
+          dom.showModalJp.textContent = currentShowModalData.jp;
+          dom.showModalJp.classList.toggle('hidden', !currentShowModalData.jp);
+        }
+        dom.showCardModal.classList.remove('hidden');
+      }
+
+      function closeShowModal() {
+        if (dom.showCardModal) dom.showCardModal.classList.add('hidden');
+      }
+
+      function renderPhrasebook() {
+        if (!dom.phrasebookTabs || !dom.phrasebookList) return;
+        const categories = Object.keys(OFFLINE_PHRASES);
+
+        dom.phrasebookTabs.innerHTML = '';
+        categories.forEach((cat) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isActive = cat === activePhraseCategory;
+          btn.textContent = cat;
+          btn.className = isActive
+            ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shrink-0 cursor-pointer'
+            : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 shrink-0 cursor-pointer';
+          btn.addEventListener('click', () => {
+            activePhraseCategory = cat;
+            renderPhrasebook();
+          });
+          dom.phrasebookTabs.appendChild(btn);
+        });
+
+        dom.phrasebookList.innerHTML = '';
+        const items = OFFLINE_PHRASES[activePhraseCategory] || [];
+        items.forEach((p) => {
+          const card = document.createElement('div');
+          card.className = 'p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5';
+
+          const jpEl = document.createElement('div');
+          jpEl.className = 'text-xs font-semibold text-slate-500';
+          jpEl.textContent = p.jp;
+
+          const twEl = document.createElement('div');
+          twEl.className = 'text-xl font-extrabold text-blue-800 leading-snug select-text';
+          twEl.textContent = p.tw;
+
+          const pyEl = document.createElement('div');
+          pyEl.className = 'text-xs font-mono text-slate-500 select-text';
+          pyEl.textContent = p.py;
+
+          const actions = document.createElement('div');
+          actions.className = 'flex items-center flex-wrap gap-1.5 pt-1';
+
+          const speakBtn = document.createElement('button');
+          speakBtn.type = 'button';
+          speakBtn.dataset.idleLabel = '🔊 発音';
+          setTtsButtonVisual(speakBtn, false);
+          speakBtn.addEventListener('click', () => speakTaiwanese(p.tw, TTS_RATE_NORMAL, speakBtn));
+
+          const showBtn = document.createElement('button');
+          showBtn.type = 'button';
+          showBtn.textContent = '🔍 相手に見せる';
+          showBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 active:scale-95 transition cursor-pointer';
+          showBtn.addEventListener('click', () => {
+            closePhrasebookModal();
+            openShowModal(p.tw, p.py, p.jp);
+          });
+
+          actions.appendChild(speakBtn);
+          actions.appendChild(showBtn);
+
+          card.appendChild(jpEl);
+          card.appendChild(twEl);
+          card.appendChild(pyEl);
+          card.appendChild(actions);
+          dom.phrasebookList.appendChild(card);
+        });
+      }
+
+      function openPhrasebookModal() {
+        renderPhrasebook();
+        if (dom.phrasebookModal) dom.phrasebookModal.classList.remove('hidden');
+      }
+
+      function closePhrasebookModal() {
+        if (dom.phrasebookModal) dom.phrasebookModal.classList.add('hidden');
       }
 
       function saveApiKey(rawKey) {
@@ -1081,42 +1556,42 @@
         if (!dom.apiInlineStatus) return;
         dom.apiInlineStatus.textContent = text || '';
         const base = 'text-xs leading-relaxed break-words min-h-[1rem] ';
-        if (tone === 'success') {
-          dom.apiInlineStatus.className = base + 'font-semibold text-emerald-700';
-        } else if (tone === 'error') {
-          dom.apiInlineStatus.className = base + 'font-semibold text-rose-600';
-        } else if (tone === 'info') {
-          dom.apiInlineStatus.className = base + 'font-semibold text-blue-700';
-        } else {
-          dom.apiInlineStatus.className = base + 'font-medium text-slate-600';
-        }
-      }
+      function createTtsControlsRow(chineseText, pinyinText, japaneseText) {
+        const row = document.createElement('div');
+        row.className = 'tts-controls flex items-center flex-wrap gap-1.5 mt-2.5';
 
-      function renderModelOptions() {
-        if (!dom.modelSelect) return;
-        const list = [];
-        PRESET_MODELS.forEach((m) => { if (list.indexOf(m) === -1) list.push(m); });
-        discoveredModels.forEach((m) => { if (list.indexOf(m) === -1) list.push(m); });
-        if (selectedModel !== 'auto' && list.indexOf(selectedModel) === -1) {
-          list.push(selectedModel);
-        }
-
-        dom.modelSelect.innerHTML = '';
-        const autoOpt = document.createElement('option');
-        autoOpt.value = 'auto';
-        autoOpt.textContent = '自動（最速優先）';
-        dom.modelSelect.appendChild(autoOpt);
-
-        list.forEach((modelName) => {
-          const opt = document.createElement('option');
-          opt.value = modelName;
-          opt.textContent = modelName;
-          dom.modelSelect.appendChild(opt);
+        const normalBtn = document.createElement('button');
+        normalBtn.type = 'button';
+        normalBtn.dataset.idleLabel = '🔊 発音';
+        setTtsButtonVisual(normalBtn, false);
+        normalBtn.addEventListener('click', () => {
+          speakTaiwanese(chineseText, TTS_RATE_NORMAL, normalBtn);
         });
 
-        dom.modelSelect.value = list.indexOf(selectedModel) !== -1 ? selectedModel : 'auto';
+        const slowBtn = document.createElement('button');
+        slowBtn.type = 'button';
+        slowBtn.dataset.idleLabel = '🐢 ゆっくり';
+        setTtsButtonVisual(slowBtn, false);
+        slowBtn.addEventListener('click', () => {
+          speakTaiwanese(chineseText, TTS_RATE_SLOW, slowBtn);
+        });
+
+        const showBtn = document.createElement('button');
+        showBtn.type = 'button';
+        showBtn.textContent = '🔍 拡大表示';
+        showBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 active:scale-95 transition cursor-pointer';
+        showBtn.addEventListener('click', () => {
+          openShowModal(chineseText, pinyinText || getPinyin(chineseText), japaneseText || '');
+        });
+
+        row.appendChild(normalBtn);
+        row.appendChild(slowBtn);
+        row.appendChild(showBtn);
+        return row;
       }
 
+      // =========================================================
+      // 6. 高速翻訳エンジン（Gemini REST API v1beta + 音声直接翻訳）
       // =========================================================
       // 5. 台湾華語（zh-TW）音声再生エンジン（iOS / Android 両対応）
       // =========================================================
@@ -1464,7 +1939,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { temperature: 0.2 }
+            generationConfig: { temperature: 0.15 }
           })
         }, FETCH_TIMEOUT_MS);
 
@@ -1478,6 +1953,56 @@
           throw new Error('翻訳結果が空でした');
         }
         return out;
+      }
+
+      /**
+       * 録音した音声（Base64）を直接Geminiに送って文字起こし＆日本語翻訳を行う
+       * （レストラン・授業中など雑音や距離がある環境でWeb Speech APIの弱点を補完）
+       */
+      async function requestGeminiAudioTranslate(base64Audio, mimeType, key, onProgress) {
+        const candidates = buildCandidateModelList();
+        let lastError = null;
+        const audioPrompt =
+          'この音声に含まれる台湾華語（中国語）の会話を聞き取り、繁体字の原文と自然な日本語訳を出力してください。' +
+          'レストランや教室の雑音・複数人の会話がある場合は、聞き取れた内容を簡潔にまとめてください。' +
+          '音声がほとんど聞き取れない場合は「（音声を聞き取れませんでした）」とだけ出力してください。\n' +
+          '出力フォーマット（厳守）:\n【原文】ここに繁体字\n【日本語訳】ここに日本語訳';
+
+        for (let i = 0; i < candidates.length; i++) {
+          const modelName = candidates[i];
+          if (typeof onProgress === 'function') {
+            onProgress('AI音声解析中 (' + (i + 1) + '/' + candidates.length + ': ' + modelName + ')');
+          }
+          try {
+            const url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
+              encodeURIComponent(modelName) + ':generateContent?key=' + encodeURIComponent(key);
+            const data = await fetchJsonWithTimeout(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{
+                  parts: [
+                    { text: audioPrompt },
+                    { inlineData: { mimeType: mimeType, data: base64Audio } }
+                  ]
+                }],
+                generationConfig: { temperature: 0.15 }
+              })
+            }, AUDIO_FETCH_TIMEOUT_MS);
+
+            const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content
+              ? data.candidates[0].content.parts || []
+              : [];
+            const out = parts.map((p) => (p && typeof p.text === 'string' ? p.text : '')).join('').trim();
+            if (!out) throw new Error('解析結果が空でした');
+            if (selectedModel === 'auto') saveStickyModel(modelName);
+            return { text: out, model: modelName };
+          } catch (err) {
+            lastError = new Error('[' + modelName + '] ' + (err && err.message ? err.message : '通信エラー'));
+            if (isInvalidKeyError(err)) throw lastError;
+          }
+        }
+        throw lastError || new Error('音声のAI解析に失敗しました');
       }
 
       async function callGeminiTranslate(prompt, key, onProgress) {
@@ -1628,7 +2153,7 @@
       }
 
       function applyModeLayout() {
-        const modeKey = dom.modeSelect ? dom.modeSelect.value : 'tw-practice';
+        const modeKey = dom.modeSelect ? dom.modeSelect.value : 'jp-to-tw';
         const isCompact = modeKey === 'tw-translate';
         const isPractice = modeKey === 'tw-practice';
         const isJpToTw = modeKey === 'jp-to-tw';
@@ -1639,6 +2164,9 @@
         }
         if (dom.compactOptionsBar) {
           dom.compactOptionsBar.classList.toggle('hidden', !isCompact);
+        }
+        if (dom.ambientAiBar) {
+          dom.ambientAiBar.classList.toggle('hidden', !isCompact);
         }
         if (dom.jpTextInputBar) {
           dom.jpTextInputBar.classList.toggle('hidden', !showTextInput);
@@ -1659,66 +2187,7 @@
         updateCompactToolbarUI();
         syncScrollBottomBtn();
       }
-
-      function setInterimPreview(text) {
-        if (!dom.interimPreview || !dom.interimPreviewText) return;
-        const trimmed = String(text || '').trim();
-
-        if (!trimmed) {
-          dom.interimPreview.classList.add('hidden');
-          dom.interimPreviewText.textContent = '';
-          return;
-        }
-
-        if (dom.emptyStateCard) dom.emptyStateCard.classList.add('hidden');
-        dom.interimPreviewText.textContent = trimmed;
-        dom.interimPreview.classList.remove('hidden');
-        scrollToBottom(false);
-      }
-
-      // =========================================================
-      // 8. 会話カード生成・翻訳結果レンダリング
-      // =========================================================
-
-      function renderTranslationLoading(outputArea, statusMsg) {
-        outputArea.innerHTML = '';
-        const row = document.createElement('div');
-        row.className = 'translating-row flex items-center gap-2 text-xs sm:text-sm text-blue-600 font-medium';
-
-        const spinner = document.createElement('span');
-        spinner.className = 'spinner';
-        spinner.setAttribute('aria-hidden', 'true');
-
-        const label = document.createElement('span');
-        label.className = 'translating-label truncate';
-        label.textContent = statusMsg || '翻訳中...';
-
-        row.appendChild(spinner);
-        row.appendChild(label);
-        outputArea.appendChild(row);
-      }
-
-      function renderTranslationError(outputArea, errorMessage, onRetry) {
-        outputArea.innerHTML = '';
-        const box = document.createElement('div');
-        box.className = 'error-box bg-rose-50 border border-rose-200 rounded-xl p-2.5 space-y-2';
-
-        const msgEl = document.createElement('div');
-        msgEl.className = 'error-msg text-xs font-semibold text-rose-700 leading-relaxed break-words select-text';
-        msgEl.textContent = '⚠️ 翻訳エラー: ' + errorMessage;
-
-        const retryBtn = document.createElement('button');
-        retryBtn.type = 'button';
-        retryBtn.className = 'card-retry-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-rose-100 border border-rose-300 text-rose-700 text-xs font-bold shadow-xs active:scale-95 transition cursor-pointer';
-        retryBtn.textContent = '🔄 再試行';
-        retryBtn.addEventListener('click', onRetry);
-
-        box.appendChild(msgEl);
-        box.appendChild(retryBtn);
-        outputArea.appendChild(box);
-      }
-
-      function renderTranslationSuccess(outputArea, translatedText, modelName, mode) {
+      function renderTranslationSuccess(outputArea, translatedText, modelName, mode, origText) {
         outputArea.innerHTML = '';
 
         const transEl = document.createElement('div');
@@ -1734,7 +2203,7 @@
             pyEl.textContent = py;
             outputArea.appendChild(pyEl);
           }
-          outputArea.appendChild(createTtsControlsRow(translatedText));
+          outputArea.appendChild(createTtsControlsRow(translatedText, py, origText || ''));
         }
 
         if (modelName) {
@@ -1750,13 +2219,36 @@
         }
       }
 
-      async function runCardTranslation(text, mode, outputArea, forceScroll) {
+      async function runCardTranslation(text, mode, outputArea, forceScroll, historyId) {
+        // 1. 翻訳キャッシュにあれば0秒で即座に表示（オフライン・低速回線でも快適）
+        const cached = getCachedTranslation(mode, text);
+        if (cached) {
+          const py = mode === 'jp-to-tw' ? getPinyin(cached) : '';
+          renderTranslationSuccess(outputArea, cached, 'キャッシュ（即時）', mode, text);
+          if (historyId) {
+            updateHistoryItem(historyId, { trans: cached, transPinyin: py, model: 'キャッシュ（即時）' });
+          }
+          scrollToBottom(Boolean(forceScroll));
+          return;
+        }
+
+        // 2. オフラインチェック
+        if (navigator.onLine === false) {
+          renderTranslationError(
+            outputArea,
+            'オフラインのため翻訳できません。右上の「📖 会話帳」や過去の履歴をご利用ください。',
+            () => runCardTranslation(text, mode, outputArea, true, historyId)
+          );
+          scrollToBottom(Boolean(forceScroll));
+          return;
+        }
+
         const keyNow = normalizeKey(dom.apiKeyInput ? dom.apiKeyInput.value : '') || apiKey;
         if (!keyNow) {
           renderTranslationError(
             outputArea,
             'APIキーが未設定です。右上の「⚙️ 設定」からGemini APIキーを保存してください。',
-            () => runCardTranslation(text, mode, outputArea, true)
+            () => runCardTranslation(text, mode, outputArea, true, historyId)
           );
           scrollToBottom(Boolean(forceScroll));
           return;
@@ -1772,13 +2264,96 @@
             const lbl = outputArea.querySelector('.translating-label');
             if (lbl) lbl.textContent = progressText;
           });
-          renderTranslationSuccess(outputArea, result.text, result.model, mode);
+          setCachedTranslation(mode, text, result.text);
+          const py = mode === 'jp-to-tw' ? getPinyin(result.text) : '';
+          renderTranslationSuccess(outputArea, result.text, result.model, mode, text);
+          if (historyId) {
+            updateHistoryItem(historyId, { trans: result.text, transPinyin: py, model: result.model });
+          }
           scrollToBottom(Boolean(forceScroll));
         } catch (err) {
           const msg = err && err.message ? err.message : '翻訳リクエストに失敗しました';
-          renderTranslationError(outputArea, msg, () => runCardTranslation(text, mode, outputArea, true));
+          renderTranslationError(outputArea, msg, () => runCardTranslation(text, mode, outputArea, true, historyId));
           scrollToBottom(Boolean(forceScroll));
         }
+      }
+
+      /**
+       * 履歴アイテムから会話カードDOMを生成・挿入する（新規・復元共通）
+       */
+      function renderHistoryCard(item, opts) {
+        const options = opts || {};
+        if (!dom.transcriptList || !item) return null;
+        if (dom.emptyStateCard) dom.emptyStateCard.classList.add('hidden');
+
+        const meta = MODES[item.mode] || MODES['jp-to-tw'];
+        const card = document.createElement('article');
+        card.className = 'utterance-card bg-white border border-slate-200/90 rounded-2xl p-3.5 shadow-sm';
+        card.dataset.mode = item.mode;
+        card.dataset.time = item.time || '';
+        card.dataset.id = item.id || '';
+
+        const header = document.createElement('div');
+        header.className = 'card-header flex items-center justify-between gap-2 mb-1.5';
+
+        const pill = document.createElement('span');
+        pill.className = 'mode-pill px-2 py-0.5 rounded-full text-[10px] font-bold ' + meta.pillClass;
+        if (item.fromAmbientAi) {
+          pill.textContent = '📡 周囲の会話AI翻訳';
+        } else {
+          pill.textContent = item.fromTextInput ? (meta.pill + '（文字）') : meta.pill;
+        }
+
+        const timeEl = document.createElement('span');
+        timeEl.className = 'card-time text-[11px] font-medium text-slate-400 tabular-nums';
+        timeEl.textContent = item.time || '';
+
+        header.appendChild(pill);
+        header.appendChild(timeEl);
+        card.appendChild(header);
+
+        const origEl = document.createElement('div');
+        origEl.className = 'orig-text text-lg sm:text-xl font-bold text-slate-900 leading-snug break-words select-text';
+        origEl.textContent = item.orig || '';
+        card.appendChild(origEl);
+
+        if (item.mode === 'tw-practice') {
+          const py = item.origPinyin || getPinyin(item.orig);
+          if (py) {
+            const pyEl = document.createElement('div');
+            pyEl.className = 'orig-pinyin text-sm font-mono text-slate-500 mt-1 break-words select-text';
+            pyEl.textContent = py;
+            card.appendChild(pyEl);
+          }
+          card.appendChild(createTtsControlsRow(item.orig, py, ''));
+        } else {
+          const outputArea = document.createElement('div');
+          outputArea.className = 'output-area mt-2 pt-2 border-t border-slate-100';
+          card.appendChild(outputArea);
+
+          if (item.trans) {
+            renderTranslationSuccess(outputArea, item.trans, item.model || '', item.mode, item.orig);
+          } else if (!options.restoring && !item.fromAmbientAi) {
+            runCardTranslation(item.orig, item.mode, outputArea, Boolean(options.forceScroll), item.id);
+          } else if (options.restoring && !item.trans) {
+            renderTranslationError(
+              outputArea,
+              '未翻訳の履歴です。',
+              () => runCardTranslation(item.orig, item.mode, outputArea, true, item.id)
+            );
+          }
+        }
+
+        if (dom.interimPreview && dom.interimPreview.parentNode === dom.transcriptList) {
+          dom.transcriptList.insertBefore(card, dom.interimPreview);
+        } else {
+          dom.transcriptList.appendChild(card);
+        }
+
+        if (!options.restoring) {
+          scrollToBottom(Boolean(options.forceScroll));
+        }
+        return card;
       }
 
       function commitUtterance(text, mode, options) {
@@ -1796,60 +2371,271 @@
           lastCommittedAt = now;
         }
 
-        if (dom.emptyStateCard) dom.emptyStateCard.classList.add('hidden');
+        const item = {
+          id: 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          mode: mode,
+          time: formatTime(),
+          orig: cleanText,
+          origPinyin: mode === 'tw-practice' ? getPinyin(cleanText) : '',
+          trans: opts.presetTrans || '',
+          transPinyin: '',
+          model: opts.presetModel || '',
+          fromTextInput: Boolean(opts.fromTextInput),
+          fromAmbientAi: Boolean(opts.fromAmbientAi)
+        };
 
-        const meta = MODES[mode] || MODES['tw-practice'];
-        const timeStr = formatTime();
-
-        const card = document.createElement('article');
-        card.className = 'utterance-card bg-white border border-slate-200/90 rounded-2xl p-3.5 shadow-sm';
-        card.dataset.mode = mode;
-        card.dataset.time = timeStr;
-
-        const header = document.createElement('div');
-        header.className = 'card-header flex items-center justify-between gap-2 mb-1.5';
-
-        const pill = document.createElement('span');
-        pill.className = 'mode-pill px-2 py-0.5 rounded-full text-[10px] font-bold ' + meta.pillClass;
-        pill.textContent = opts.fromTextInput ? (meta.pill + '（文字）') : meta.pill;
-
-        const timeEl = document.createElement('span');
-        timeEl.className = 'card-time text-[11px] font-medium text-slate-400 tabular-nums';
-        timeEl.textContent = timeStr;
-
-        header.appendChild(pill);
-        header.appendChild(timeEl);
-        card.appendChild(header);
-
-        const origEl = document.createElement('div');
-        origEl.className = 'orig-text text-lg sm:text-xl font-bold text-slate-900 leading-snug break-words select-text';
-        origEl.textContent = cleanText;
-        card.appendChild(origEl);
-
-        if (mode === 'tw-practice') {
-          const py = getPinyin(cleanText);
-          if (py) {
-            const pyEl = document.createElement('div');
-            pyEl.className = 'orig-pinyin text-sm font-mono text-slate-500 mt-1 break-words select-text';
-            pyEl.textContent = py;
-            card.appendChild(pyEl);
-          }
-          card.appendChild(createTtsControlsRow(cleanText));
-        } else {
-          const outputArea = document.createElement('div');
-          outputArea.className = 'output-area mt-2 pt-2 border-t border-slate-100';
-          card.appendChild(outputArea);
-          runCardTranslation(cleanText, mode, outputArea, Boolean(opts.forceScroll));
-        }
-
-        if (dom.interimPreview && dom.interimPreview.parentNode === dom.transcriptList) {
-          dom.transcriptList.insertBefore(card, dom.interimPreview);
-        } else {
-          dom.transcriptList.appendChild(card);
-        }
-
-        scrollToBottom(Boolean(opts.forceScroll));
+        historyItems.push(item);
+        saveHistoryToStorage();
+        renderHistoryCard(item, { forceScroll: Boolean(opts.forceScroll) });
         return true;
+      }
+
+      // =========================================================
+      // 8.5 周囲の会話AI録音（食事中・授業中の遠距離＆雑音対策）
+      // =========================================================
+
+      function stopAmbientAudioResources() {
+        if (ambientTimerId) {
+          clearInterval(ambientTimerId);
+          ambientTimerId = null;
+        }
+        if (ambientMeterRaf) {
+          cancelAnimationFrame(ambientMeterRaf);
+          ambientMeterRaf = null;
+        }
+        if (ambientAudioCtx) {
+          try { ambientAudioCtx.close(); } catch (e) {}
+          ambientAudioCtx = null;
+        }
+        if (ambientStream) {
+          try {
+            ambientStream.getTracks().forEach((t) => t.stop());
+          } catch (e) {}
+          ambientStream = null;
+        }
+        if (dom.ambientMeterRow) dom.ambientMeterRow.classList.add('hidden');
+        if (dom.ambientMeterFill) dom.ambientMeterFill.style.width = '0%';
+      }
+
+      function updateAmbientBtnUI(recording) {
+        if (!dom.ambientRecBtn || !dom.ambientRecIcon || !dom.ambientRecLabel) return;
+        if (recording) {
+          dom.ambientRecBtn.className = 'flex-1 py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 recording-pulse text-white font-bold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-1.5 transition cursor-pointer';
+          dom.ambientRecIcon.textContent = '⏹';
+          dom.ambientRecLabel.textContent = '停止してAI文字起こし＆翻訳';
+        } else {
+          dom.ambientRecBtn.className = 'flex-1 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-white font-bold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-1.5 transition cursor-pointer';
+          dom.ambientRecIcon.textContent = '📡';
+          dom.ambientRecLabel.textContent = '周囲の会話を録音→AI翻訳（食事・授業向け）';
+        }
+      }
+
+      async function startAmbientRecording() {
+        persistCurrentKeyFromInput();
+        if (navigator.onLine === false) {
+          showToast('オフラインのためAI音声解析は利用できません');
+          return;
+        }
+        const keyNow = normalizeKey(dom.apiKeyInput ? dom.apiKeyInput.value : '') || apiKey;
+        if (!keyNow) {
+          showToast('先に右上の「⚙️ 設定」からAPIキーを保存してください');
+          return;
+        }
+
+        if (wantRecording || isRecognizing || isStarting) {
+          stopRecording(true);
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof window.MediaRecorder === 'undefined') {
+          showToast('このブラウザは周囲の会話AI録音に非対応です');
+          return;
+        }
+
+        try {
+          // 遠距離の会話も拾うため、ブラウザの強いノイズカットをオフ・自動ゲインをオン
+          ambientStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: true
+            }
+          });
+        } catch (err) {
+          showToast('マイクの許可が必要です');
+          return;
+        }
+
+        let mimeType = '';
+        const preferredTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'];
+        for (let i = 0; i < preferredTypes.length; i++) {
+          try {
+            if (MediaRecorder.isTypeSupported(preferredTypes[i])) {
+              mimeType = preferredTypes[i];
+              break;
+            }
+          } catch (e) {}
+        }
+
+        try {
+          ambientChunks = [];
+          ambientRecorder = mimeType
+            ? new MediaRecorder(ambientStream, { mimeType: mimeType })
+            : new MediaRecorder(ambientStream);
+        } catch (err) {
+          stopAmbientAudioResources();
+          showToast('録音エンジンの初期化に失敗しました');
+          return;
+        }
+
+        // リアルタイム音量メーター（遠くの声を拾えているか視覚的に確認）
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) {
+            ambientAudioCtx = new AC();
+            const source = ambientAudioCtx.createMediaStreamSource(ambientStream);
+            const analyser = ambientAudioCtx.createAnalyser();
+            analyser.fftSize = 256;
+            source.connect(analyser);
+            const dataArr = new Uint8Array(analyser.frequencyBinCount);
+            const tickMeter = () => {
+              if (!ambientRecording) return;
+              analyser.getByteFrequencyData(dataArr);
+              let sum = 0;
+              for (let i = 0; i < dataArr.length; i++) sum += dataArr[i];
+              const avg = sum / dataArr.length;
+              const pct = Math.min(100, Math.round(avg * 1.8));
+              if (dom.ambientMeterFill) dom.ambientMeterFill.style.width = pct + '%';
+              ambientMeterRaf = requestAnimationFrame(tickMeter);
+            };
+            ambientMeterRaf = requestAnimationFrame(tickMeter);
+          }
+        } catch (e) {}
+
+        ambientRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) ambientChunks.push(e.data);
+        };
+
+        ambientRecorder.onstop = async () => {
+          const actualMime = (ambientRecorder && ambientRecorder.mimeType) || mimeType || 'audio/webm';
+          const blob = new Blob(ambientChunks, { type: actualMime });
+          ambientChunks = [];
+          stopAmbientAudioResources();
+          ambientRecording = false;
+          updateAmbientBtnUI(false);
+
+          if (!blob || blob.size < 800) {
+            showToast('録音時間が短すぎました');
+            return;
+          }
+
+          await processAmbientAudioBlob(blob, actualMime);
+        };
+
+        ambientRecording = true;
+        ambientSeconds = 0;
+        updateAmbientBtnUI(true);
+        if (dom.ambientMeterRow) dom.ambientMeterRow.classList.remove('hidden');
+        if (dom.ambientTimer) dom.ambientTimer.textContent = '00:00 / 00:' + AMBIENT_MAX_SECONDS;
+
+        ambientRecorder.start();
+        ambientTimerId = setInterval(() => {
+          ambientSeconds++;
+          const secStr = String(ambientSeconds).padStart(2, '0');
+          if (dom.ambientTimer) {
+            dom.ambientTimer.textContent = '00:' + secStr + ' / 00:' + AMBIENT_MAX_SECONDS;
+          }
+          if (ambientSeconds >= AMBIENT_MAX_SECONDS) {
+            stopAmbientRecording();
+          }
+        }, 1000);
+      }
+
+      function stopAmbientRecording() {
+        if (!ambientRecording) return;
+        ambientRecording = false;
+        if (ambientRecorder && ambientRecorder.state !== 'inactive') {
+          try { ambientRecorder.stop(); } catch (e) { stopAmbientAudioResources(); updateAmbientBtnUI(false); }
+        } else {
+          stopAmbientAudioResources();
+          updateAmbientBtnUI(false);
+        }
+      }
+
+      async function processAmbientAudioBlob(blob, mimeType) {
+        const keyNow = normalizeKey(dom.apiKeyInput ? dom.apiKeyInput.value : '') || apiKey;
+        const cleanMime = String(mimeType || 'audio/webm').split(';')[0];
+
+        const item = {
+          id: 'amb_' + Date.now(),
+          mode: 'tw-translate',
+          time: formatTime(),
+          orig: '📡 周囲の会話をAI解析中...',
+          origPinyin: '',
+          trans: '',
+          transPinyin: '',
+          model: '',
+          fromTextInput: false,
+          fromAmbientAi: true
+        };
+        historyItems.push(item);
+        saveHistoryToStorage();
+
+        const card = renderHistoryCard(item, { forceScroll: true });
+        const origEl = card ? card.querySelector('.orig-text') : null;
+        const outputArea = card ? card.querySelector('.output-area') : null;
+        if (outputArea) renderTranslationLoading(outputArea, '音声を送信してAI解析中...');
+
+        try {
+          const base64Audio = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              const res = String(reader.result || '');
+              const idx = res.indexOf(',');
+              resolve(idx !== -1 ? res.slice(idx + 1) : res);
+            };
+            reader.onerror = () => reject(new Error('音声の読み込みに失敗しました'));
+            reader.readAsDataURL(blob);
+          });
+
+          const result = await requestGeminiAudioTranslate(base64Audio, cleanMime, keyNow, (msg) => {
+            if (outputArea) {
+              const lbl = outputArea.querySelector('.translating-label');
+              if (lbl) lbl.textContent = msg;
+            }
+          });
+
+          const rawText = result.text;
+          let parsedOrig = '📡 周囲の会話（AI音声解析）';
+          let parsedTrans = rawText;
+
+          const origMatch = rawText.match(/【原文】\s*([\s\S]*?)(?=【日本語訳】|$)/);
+          const transMatch = rawText.match(/【日本語訳】\s*([\s\S]*)$/);
+          if (origMatch && origMatch[1].trim()) {
+            parsedOrig = origMatch[1].trim();
+          }
+          if (transMatch && transMatch[1].trim()) {
+            parsedTrans = transMatch[1].trim();
+          }
+
+          if (origEl) origEl.textContent = parsedOrig;
+          if (outputArea) {
+            renderTranslationSuccess(outputArea, parsedTrans, result.model + '（音声）', 'tw-translate', parsedOrig);
+          }
+          updateHistoryItem(item.id, {
+            orig: parsedOrig,
+            trans: parsedTrans,
+            model: result.model + '（音声）'
+          });
+          scrollToBottom(true);
+        } catch (err) {
+          const msg = err && err.message ? err.message : 'AI音声解析に失敗しました';
+          if (origEl) origEl.textContent = '📡 周囲の会話（解析失敗）';
+          if (outputArea) {
+            renderTranslationError(outputArea, msg, () => {
+              showToast('もう一度「📡 周囲の会話を録音」をお試しください');
+            });
+          }
+          scrollToBottom(true);
+        }
       }
 
       /**
@@ -2528,6 +3314,8 @@
         // モード選択変更
         if (dom.modeSelect) {
           dom.modeSelect.addEventListener('change', () => {
+            storageSet(KEY_LAST_MODE, dom.modeSelect.value);
+            if (ambientRecording) stopAmbientRecording();
             applyModeLayout();
             const meta = MODES[dom.modeSelect.value];
             if (meta) showToast('モード: ' + meta.pill);
@@ -2592,90 +3380,9 @@
             updateCompactToolbarUI();
             syncScrollBottomBtn();
             showToast(showOriginal ? '中国語原文を表示します' : '日本語訳のみ表示します');
-          });
-        }
-
-        // 高密度モード：文字サイズ 小/中/大 セグメントボタン
-        const sizeToastLabels = {
-          sm: '文字サイズ: 小（一覧性重視）',
-          md: '文字サイズ: 中（標準）',
-          lg: '文字サイズ: 大（大きめ・見やすい）'
-        };
-        [dom.sizeBtnSm, dom.sizeBtnMd, dom.sizeBtnLg].forEach((btn) => {
-          if (!btn) return;
-          btn.addEventListener('click', () => {
-            const nextSize = btn.dataset.size || 'md';
-            compactSize = (nextSize === 'sm' || nextSize === 'lg') ? nextSize : 'md';
-            storageSet(KEY_COMPACT_SIZE, compactSize);
-            updateCompactToolbarUI();
-            syncScrollBottomBtn();
-            showToast(sizeToastLabels[compactSize]);
-          });
-        });
-
-        // スクロール位置監視 & 「↓ 最新へ」ボタン
-        if (dom.transcriptScroll) {
-          dom.transcriptScroll.addEventListener('scroll', syncScrollBottomBtn, { passive: true });
-        }
-        if (dom.scrollBottomBtn && dom.transcriptScroll) {
-          dom.scrollBottomBtn.addEventListener('click', () => {
-            dom.transcriptScroll.scrollTo({
-              top: dom.transcriptScroll.scrollHeight,
-              behavior: 'smooth'
-            });
-          });
-        }
-
-        // 録音開始 / 録音停止ボタン
-        if (dom.micBtn) {
-          dom.micBtn.addEventListener('click', () => {
-            if (wantRecording || isRecognizing || isStarting) {
-              stopRecording(true);
-            } else {
-              startRecording();
-            }
-          });
-        }
-
-        // 全コピーボタン
-        if (dom.copyBtn && dom.transcriptList) {
-          dom.copyBtn.addEventListener('click', () => {
-            const cards = Array.from(dom.transcriptList.querySelectorAll('.utterance-card'));
-            const blocks = cards.map((card) => {
-              const time = card.dataset.time || '';
-              const origEl = card.querySelector('.orig-text');
-              const origPyEl = card.querySelector('.orig-pinyin');
-              const transEl = card.querySelector('.trans-text');
-              const transPyEl = card.querySelector('.trans-pinyin');
-
-              const orig = origEl ? origEl.textContent.trim() : '';
-              const origPy = origPyEl ? origPyEl.textContent.trim() : '';
-              const trans = transEl ? transEl.textContent.trim() : '';
-              const transPy = transPyEl ? transPyEl.textContent.trim() : '';
-
-              const lines = [];
-              if (time) lines.push('[' + time + ']');
-              if (orig) lines.push(orig);
-              if (origPy) lines.push(origPy);
-              if (trans) lines.push(trans);
-              if (transPy) lines.push(transPy);
-              return lines.join('\n');
-            }).filter(Boolean);
-
-            if (blocks.length === 0) {
-              showToast('コピーする会話履歴がありません');
-              return;
-            }
-            copyHistoryText(blocks.join('\n\n'));
-          });
-        }
-
-        // クリアボタン
+        // クリアボタン（誤消去防止の確認モーダルを表示）
         if (dom.clearBtn && dom.transcriptList) {
           dom.clearBtn.addEventListener('click', () => {
-            if (activeTtsBtn) {
-              stopTTS(true);
-            }
             const cards = dom.transcriptList.querySelectorAll('.utterance-card');
             if (cards.length === 0) {
               updateEmptyStateContent();
@@ -2683,16 +3390,97 @@
               showToast('クリアする履歴がありません');
               return;
             }
-            cards.forEach((card) => card.remove());
+            if (dom.clearConfirmModal) {
+              dom.clearConfirmModal.classList.remove('hidden');
+            }
+          });
+        }
+
+        // クリア確認モーダル：キャンセル／実行
+        if (dom.clearCancelBtn) {
+          dom.clearCancelBtn.addEventListener('click', () => {
+            if (dom.clearConfirmModal) dom.clearConfirmModal.classList.add('hidden');
+          });
+        }
+        if (dom.clearConfirmModal) {
+          dom.clearConfirmModal.addEventListener('click', (e) => {
+            if (e.target === dom.clearConfirmModal) dom.clearConfirmModal.classList.add('hidden');
+          });
+        }
+        if (dom.clearConfirmBtn && dom.transcriptList) {
+          dom.clearConfirmBtn.addEventListener('click', () => {
+            if (dom.clearConfirmModal) dom.clearConfirmModal.classList.add('hidden');
+            if (activeTtsBtn) stopTTS(true);
+            dom.transcriptList.querySelectorAll('.utterance-card').forEach((card) => card.remove());
+            historyItems = [];
+            saveHistoryToStorage();
             lastCommittedText = '';
             lastCommittedAt = 0;
             setInterimPreview('');
             updateEmptyStateContent();
             if (dom.emptyStateCard) dom.emptyStateCard.classList.remove('hidden');
             syncScrollBottomBtn();
-            showToast('会話履歴をクリアしました');
+            showToast('会話履歴をすべて消去しました');
           });
         }
+
+        // オフライン会話帳ボタン・モーダル操作
+        if (dom.phrasebookBtn) {
+          dom.phrasebookBtn.addEventListener('click', openPhrasebookModal);
+        }
+        if (dom.offlineOpenPhrasebookBtn) {
+          dom.offlineOpenPhrasebookBtn.addEventListener('click', openPhrasebookModal);
+        }
+        if (dom.phrasebookCloseX) {
+          dom.phrasebookCloseX.addEventListener('click', closePhrasebookModal);
+        }
+        if (dom.phrasebookCloseBtn) {
+          dom.phrasebookCloseBtn.addEventListener('click', closePhrasebookModal);
+        }
+        if (dom.phrasebookModal) {
+          dom.phrasebookModal.addEventListener('click', (e) => {
+            if (e.target === dom.phrasebookModal) closePhrasebookModal();
+          });
+        }
+
+        // 相手に見せる拡大表示モーダル操作
+        if (dom.showModalCloseX) {
+          dom.showModalCloseX.addEventListener('click', closeShowModal);
+        }
+        if (dom.showModalCloseBtn) {
+          dom.showModalCloseBtn.addEventListener('click', closeShowModal);
+        }
+        if (dom.showModalSpeakBtn) {
+          dom.showModalSpeakBtn.addEventListener('click', () => {
+            speakTaiwanese(currentShowModalData.tw, TTS_RATE_NORMAL, dom.showModalSpeakBtn);
+          });
+        }
+        if (dom.showModalSlowBtn) {
+          dom.showModalSlowBtn.addEventListener('click', () => {
+            speakTaiwanese(currentShowModalData.tw, TTS_RATE_SLOW, dom.showModalSlowBtn);
+          });
+        }
+
+        // 周囲の会話AI録音ボタン
+        if (dom.ambientRecBtn) {
+          dom.ambientRecBtn.addEventListener('click', () => {
+            if (ambientRecording) {
+              stopAmbientRecording();
+            } else {
+              startAmbientRecording();
+            }
+          });
+        }
+
+        // オンライン／オフライン状態のリアルタイム監視
+        window.addEventListener('online', () => {
+          updateOnlineStatusUI();
+          showToast('オンラインに復帰しました');
+        });
+        window.addEventListener('offline', () => {
+          updateOnlineStatusUI();
+          showToast('オフラインになりました（会話帳・履歴は利用できます）');
+        });
 
         // PWA beforeinstallprompt 捕捉
         try {
@@ -2709,11 +3497,37 @@
 
       function init() {
         // DOM要素をキャッシュ
+        dom.phrasebookBtn = document.getElementById('phrasebook-btn');
+        dom.offlineBanner = document.getElementById('offline-banner');
+        dom.offlineOpenPhrasebookBtn = document.getElementById('offline-open-phrasebook-btn');
         dom.installAppBtn = document.getElementById('install-app-btn');
         dom.installModal = document.getElementById('install-modal');
         dom.installModalBody = document.getElementById('install-modal-body');
         dom.installModalCloseBtn = document.getElementById('install-modal-close-btn');
         dom.installModalCloseX = document.getElementById('install-modal-close-x');
+        dom.showCardModal = document.getElementById('show-card-modal');
+        dom.showModalTw = document.getElementById('show-modal-tw');
+        dom.showModalPy = document.getElementById('show-modal-py');
+        dom.showModalJp = document.getElementById('show-modal-jp');
+        dom.showModalCloseX = document.getElementById('show-modal-close-x');
+        dom.showModalCloseBtn = document.getElementById('show-modal-close-btn');
+        dom.showModalSpeakBtn = document.getElementById('show-modal-speak-btn');
+        dom.showModalSlowBtn = document.getElementById('show-modal-slow-btn');
+        dom.phrasebookModal = document.getElementById('phrasebook-modal');
+        dom.phrasebookTabs = document.getElementById('phrasebook-tabs');
+        dom.phrasebookList = document.getElementById('phrasebook-list');
+        dom.phrasebookCloseX = document.getElementById('phrasebook-close-x');
+        dom.phrasebookCloseBtn = document.getElementById('phrasebook-close-btn');
+        dom.clearConfirmModal = document.getElementById('clear-confirm-modal');
+        dom.clearCancelBtn = document.getElementById('clear-cancel-btn');
+        dom.clearConfirmBtn = document.getElementById('clear-confirm-btn');
+        dom.ambientAiBar = document.getElementById('ambient-ai-bar');
+        dom.ambientRecBtn = document.getElementById('ambient-rec-btn');
+        dom.ambientRecIcon = document.getElementById('ambient-rec-icon');
+        dom.ambientRecLabel = document.getElementById('ambient-rec-label');
+        dom.ambientMeterRow = document.getElementById('ambient-meter-row');
+        dom.ambientTimer = document.getElementById('ambient-timer');
+        dom.ambientMeterFill = document.getElementById('ambient-meter-fill');
         dom.settingsToggleBtn = document.getElementById('settings-toggle-btn');
         dom.apiStatusPill = document.getElementById('api-status-pill');
         dom.apiSettingsDrawer = document.getElementById('api-settings-drawer');
@@ -2764,15 +3578,15 @@
         // 3. 端末プロファイルバッジ反映
         const envLabel = isIOS ? 'iOS最適化' : 'Android/PC最適化';
         if (dom.envModeBadge) dom.envModeBadge.textContent = envLabel;
-        if (dom.settingsEnvBadge) dom.settingsEnvBadge.textContent = envLabel;
-
-        // 4. 保存済み設定・レイアウト・初期ガイドの反映
+        // 4. 保存済み設定・レイアウト・初期ガイド・履歴の反映
         try {
           loadSettings();
         } catch (e) {}
 
         applyModeLayout();
         updateMicButtonUI('idle');
+        updateOnlineStatusUI();
+        loadHistoryFromStorage();
 
         // 5. 音声認識・音声合成の初期化（失敗してもUIを止めない）
         try {
